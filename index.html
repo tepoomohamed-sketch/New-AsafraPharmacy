@@ -2836,9 +2836,9 @@ function ensureXLSX() {
         <div class="saliim-group-title" id="navGroupReports">📈 التقارير والمؤشرات</div>
         <div class="saliim-nav-item" data-tab="salesdb" id="navItemSalesDb" onclick="swTab('salesdb', this)">
           <span class="saliim-item-icon">📊</span>
-          <span>داشبورد المبيعات</span>
+          <span>تحليل المبيعات الشامل</span>
         </div>
-        <div class="saliim-nav-item" data-tab="monthcmp" id="navItemMonthCmp" onclick="swTab('monthcmp', this)">
+        <div class="saliim-nav-item" data-tab="monthcmp" id="navItemMonthCmp" style="display:none" onclick="swTab('monthcmp', this)">
           <span class="saliim-item-icon">📅</span>
           <span>مقارنة الأشهر</span>
         </div>
@@ -4501,115 +4501,65 @@ function ensureXLSX() {
       </div>
     </div>
 
-    <!-- ── SALES DASHBOARD (admin) ── -->
+    <!-- ── SALES ANALYSIS — LOCAL ONLY (admin) ── -->
     <div class="pane" id="pane-salesdb">
       <div class="card">
-        <div class="at-hdr" style="border-right-color:#38b2ac;margin-bottom:20px;">
+        <div class="at-hdr" style="border-right-color:#38b2ac;margin-bottom:16px;">
           <div>
-            <div class="at-hdr-title">📊 داشبورد المبيعات</div>
-            <div class="at-hdr-sub">تحليل شامل لأداء الصيدلية من ملفات POS</div>
+            <div class="at-hdr-title">📊 تحليل المبيعات الشامل</div>
+            <div class="at-hdr-sub">🔒 الملف بيتقرا ويتحلل على جهازك بس — مش بيترفع على أي سيرفر</div>
           </div>
         </div>
-
-        <!-- Upload -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-          <div class="rp-upload" id="sdbUpInvBox"
-               ondragover="rpDragOver(event,'sdbUpInvBox')" ondragleave="rpDragLeave('sdbUpInvBox')"
-               ondrop="sdbDrop(event,'invoices','sdbUpInvBox')">
-            <input type="file" accept=".xlsx,.xls" onchange="sdbLoadFile(this.files[0],'invoices','sdbUpInvBox')">
-            <div class="rp-upload-ico">🧾</div>
-            <div class="rp-upload-lbl" id="sdbUpInvLbl">ملف الفواتير (Book1)</div>
-            <div class="rp-upload-sub">المبيعات — الخصومات — الربحية</div>
-          </div>
-          <div class="rp-upload" id="sdbUpItmBox"
-               ondragover="rpDragOver(event,'sdbUpItmBox')" ondragleave="rpDragLeave('sdbUpItmBox')"
-               ondrop="sdbDrop(event,'items','sdbUpItmBox')">
-            <input type="file" accept=".xlsx,.xls" onchange="sdbLoadFile(this.files[0],'items','sdbUpItmBox')">
-            <div class="rp-upload-ico">📦</div>
-            <div class="rp-upload-lbl" id="sdbUpItmLbl">ملف الأصناف (Book2)</div>
-            <div class="rp-upload-sub">الأصناف — التصنيفات — الموردين</div>
-          </div>
+        <div class="rp-upload" id="saUpBox" style="margin-bottom:10px;"
+             ondragover="rpDragOver(event,'saUpBox')" ondragleave="rpDragLeave('saUpBox')" ondrop="saDrop(event)">
+          <input type="file" accept=".xlsx,.xls" onchange="saLoadFile(this.files[0]);this.value='';" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+          <div class="rp-upload-ico">📂</div>
+          <div id="saUpLbl" style="font-weight:700;color:var(--text1);">اسحب ملف المبيعات (Excel) هنا أو اضغط للاختيار</div>
+          <div style="font-size:.75rem;color:var(--text3);margin-top:4px;">تقرير المبيعات بالأصناف من برنامج الصيدلية (كود البيع، تاريخ البيع، نوعية البيع، اسم العميل، الصنف، التكلفة، الربحية...)</div>
         </div>
-        <div id="sdbStatus" style="margin-bottom:16px;font-size:.82rem;color:var(--text2);min-height:22px;"></div>
-
-        <!-- Results (hidden until data loaded) -->
-        <div id="sdbResults" style="display:none;">
-          <!-- KPI cards -->
-          <div id="sdbKPI" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:20px;"></div>
-
-          <!-- Charts row -->
-          <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;">
-            <div class="card" style="padding:16px;margin:0;">
-              <div style="font-weight:700;margin-bottom:10px;color:var(--text1);font-size:.9rem;">📈 المبيعات اليومية</div>
-              <div style="position:relative;height:200px;"><canvas id="sdbDailyChart"></canvas></div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px;">
-              <div class="card" style="padding:16px;margin:0;">
-                <div style="font-weight:700;margin-bottom:10px;color:var(--text1);font-size:.9rem;">💳 طرق الدفع</div>
-                <div style="position:relative;height:140px;"><canvas id="sdbPayChart"></canvas></div>
-                <div id="sdbPayLegend" style="margin-top:10px;font-size:.76rem;"></div>
-              </div>
-              <div class="card" style="padding:16px;margin:0;">
-                <div style="font-weight:700;margin-bottom:10px;color:var(--text1);font-size:.9rem;">🏷️ تحليل الخصومات</div>
-                <div style="position:relative;height:140px;"><canvas id="sdbDiscChart"></canvas></div>
-                <div id="sdbDiscLegend" style="margin-top:10px;font-size:.76rem;"></div>
-              </div>
-            </div>
+        <div id="saStatus" style="font-size:.82rem;margin-bottom:12px;"></div>
+        <div id="saResults" style="display:none;">
+          <div class="sa-filters">
+            <label>من <input type="date" id="saFrom" onchange="saRender()"></label>
+            <label>إلى <input type="date" id="saTo" onchange="saRender()"></label>
+            <select id="saType" onchange="saRender()"><option value="">كل أنواع البيع</option></select>
+            <button class="sa-qbtn" onclick="saSetRange('30')">آخر 30 يوم</button>
+            <button class="sa-qbtn" onclick="saSetRange('90')">آخر 3 شهور</button>
+            <button class="sa-qbtn" onclick="saSetRange('month')">الشهر الحالي</button>
+            <button class="sa-qbtn" onclick="saSetRange('year')">السنة</button>
+            <button class="sa-qbtn" onclick="saSetRange('all')">الكل</button>
           </div>
-
-          <!-- Discount Filter Comparison -->
-          <div class="card" style="padding:16px;margin:0 0 14px;">
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-              <span style="font-weight:700;color:var(--text1);font-size:.9rem;">🔍 مقارنة حسب الخصم</span>
-              <span style="font-size:.83rem;color:var(--text2);">أدخل نسبة الخصم:</span>
-              <input type="number" id="sdbCmpThreshold" value="5" min="0" max="100" step="0.5"
-                oninput="sdbRenderCmpDiscount(this.value)"
-                style="width:65px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg3);color:var(--text1);font-size:.9rem;text-align:center;direction:ltr;">
-              <span style="font-size:.83rem;color:var(--text2);">%</span>
-            </div>
-            <div id="sdbCmpResult" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"></div>
-          </div>
-
-          <!-- Top Customers -->
-          <div class="card" style="padding:16px;margin:0 0 14px;">
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-              <span style="font-weight:700;color:var(--text1);font-size:.9rem;">👤 أكثر العملاء مبيعاً</span>
-              <div style="display:flex;gap:6px;margin-right:auto;">
-                <button class="sdb-sort-btn active" onclick="sdbSortCust('revenue',this)">بالإيراد</button>
-                <button class="sdb-sort-btn" onclick="sdbSortCust('cnt',this)">بالفواتير</button>
-                <button class="sdb-sort-btn" onclick="sdbSortCust('margin',this)">بالهامش%</button>
-              </div>
-            </div>
-            <div id="sdbTopCustTable" style="overflow-x:auto;"></div>
-          </div>
-
-          <!-- Named Customers Full Table -->
-          <div class="card" style="padding:16px;margin:0 0 14px;">
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-              <span style="font-weight:700;color:var(--text1);font-size:.9rem;">📋 كل العملاء المسجلين</span>
-              <span id="sdbNamedCustCount" style="font-size:.78rem;color:var(--text3);"></span>
-              <input type="text" id="sdbCustSearch" placeholder="🔍 بحث باسم العميل..."
-                oninput="sdbFilterCust(this.value)"
-                style="margin-right:auto;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg3);color:var(--text1);font-size:.83rem;width:180px;">
-            </div>
-            <div id="sdbAllCustTable" style="overflow-x:auto;max-height:400px;overflow-y:auto;"></div>
-          </div>
-
-          <!-- Top Items -->
-          <div class="card" style="padding:16px;margin:0 0 16px;">
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-              <span style="font-weight:700;color:var(--text1);font-size:.9rem;">🏆 أكثر الأصناف</span>
-              <div style="display:flex;gap:6px;margin-right:auto;">
-                <button class="sdb-sort-btn active" onclick="sdbSortItems('revenue',this)">بالإيراد</button>
-                <button class="sdb-sort-btn" onclick="sdbSortItems('qty',this)">بالكمية</button>
-                <button class="sdb-sort-btn" onclick="sdbSortItems('margin',this)">بالهامش%</button>
-              </div>
-            </div>
-            <div id="sdbItemsTable" style="overflow-x:auto;"></div>
-          </div>
+          <div id="saBody"></div>
         </div>
       </div>
     </div>
+    <style>
+    .sa-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:10px;background:var(--card2);border:1px solid var(--border);border-radius:12px;}
+    .sa-filters label{font-size:.8rem;color:var(--text2);display:flex;align-items:center;gap:4px;}
+    .sa-filters input,.sa-filters select{padding:5px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--card);color:var(--text1);font-family:inherit;font-size:.8rem;}
+    .sa-qbtn{padding:5px 12px;font-size:.76rem;border:1px solid var(--border2);border-radius:20px;background:var(--card);color:var(--text2);cursor:pointer;font-family:inherit;}
+    .sa-qbtn:hover{background:#38b2ac;color:#fff;border-color:#38b2ac;}
+    .sa-period{font-size:.8rem;color:var(--text3);margin-bottom:10px;}
+    .sa-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px;}
+    .sa-kpi{background:var(--card2);border:1px solid var(--border);border-top:3px solid #38b2ac;border-radius:12px;padding:12px;}
+    .sa-kpi-l{font-size:.75rem;color:var(--text3);font-weight:700;}
+    .sa-kpi-v{font-size:1.15rem;font-weight:900;color:var(--text1);margin-top:4px;direction:ltr;text-align:right;}
+    .sa-kpi-s{font-size:.72rem;color:var(--text3);margin-top:2px;}
+    .sa-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;min-width:0;}
+    .sa-h{font-weight:800;color:var(--text1);font-size:.9rem;margin-bottom:10px;}
+    .sa-ins ul{margin:0;padding-right:18px;}
+    .sa-ins li{font-size:.84rem;color:var(--text2);margin-bottom:6px;line-height:1.6;}
+    .sa-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    .sa-grid2>.sa-card{margin-bottom:14px;}
+    @media(max-width:900px){.sa-grid2{grid-template-columns:1fr;}}
+    .sa-chart{position:relative;height:260px;}
+    .sa-tbl-wrap{overflow:auto;max-height:520px;}
+    .sa-tbl{width:100%;border-collapse:collapse;font-size:.78rem;}
+    .sa-tbl th{position:sticky;top:0;background:var(--card3);color:var(--text2);font-weight:800;padding:7px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border2);}
+    .sa-tbl td{padding:6px;border-bottom:1px solid var(--border);color:var(--text1);white-space:nowrap;}
+    .sa-tbl td:first-child{white-space:normal;max-width:260px;}
+    .sa-tbl tr:hover td{background:var(--card3);}
+    </style>
 
     <style>
     .sdb-sort-btn{padding:4px 12px;font-size:.78rem;border:1px solid var(--border);border-radius:20px;background:var(--bg3);color:var(--text2);cursor:pointer;transition:.15s;}
@@ -6411,8 +6361,8 @@ function renderSaliimNav() {
           + '<span class="saliim-item-icon">🛡️</span><span>متابعة المشرفين والنظافة</span>'
           + '<span class="badge" id="adminCleanAlertBadge" style="display:none;background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:0.68rem;margin-right:auto;font-weight:900;">0</span></div>';
     html += '<div class="saliim-nav-item" data-tab="salesdb" onclick="swTab(\'salesdb\', this)">'
-          + '<span class="saliim-item-icon">📊</span><span>داشبورد المبيعات</span></div>';
-    html += '<div class="saliim-nav-item" data-tab="monthcmp" onclick="swTab(\'monthcmp\', this)">'
+          + '<span class="saliim-item-icon">📊</span><span>تحليل المبيعات الشامل</span></div>';
+    html += '<div class="saliim-nav-item" data-tab="monthcmp" style="display:none" onclick="swTab(\'monthcmp\', this)">'
           + '<span class="saliim-item-icon">📅</span><span>مقارنة الأشهر</span></div>';
   }
 
@@ -6546,8 +6496,7 @@ function buildApp() {
       : '<div class="tab" onclick="swTab(\'mine\',this)">📋 حركاتي</div>'}
     ${isAdmin ? '<div class="tab" onclick="swTab(\'sum\',this)">📊 الملخص</div>' : ''}
     ${isAdmin ? '<div class="tab" onclick="swTab(\'budget\',this)">📑 الموازنة المالية</div>' : ''}
-    ${isAdmin ? '<div class="tab" onclick="swTab(\'salesdb\',this)">📊 داشبورد المبيعات</div>' : ''}
-    ${isAdmin ? '<div class="tab" onclick="swTab(\'monthcmp\',this)">📅 مقارنة الأشهر</div>' : ''}
+    ${isAdmin ? '<div class="tab" onclick="swTab(\'salesdb\',this)">📊 تحليل المبيعات</div>' : ''}
     ${canCust ? '<div class="tab" onclick="swTab(\'custfollow\',this)">👥 العملاء</div>' : ''}
     <div class="tab" onclick="swTab('tasks',this)">📌 المهام</div>
     ${canClean ? '<div class="tab" onclick="swTab(\'cleansuper\',this)">🧹 رقابة النظافة</div>' : ''}
@@ -6682,7 +6631,7 @@ function swTab(name, el) {
     'sum': { title: '📊 الملخص المالي والأرباح', bc: 'الرئيسية / التقارير' },
     'budget': { title: '📑 الموازنة المالية الشاملة', bc: 'الرئيسية / التقارير' },
     'overseas': { title: '🏢 متابعة ومطالبة فارما أوفر سيز', bc: 'الموردين / مطالبات شهرية' },
-    'salesdb': { title: '📊 داشبورد تحليل المبيعات', bc: 'التقارير / مؤشرات الأداء' },
+    'salesdb': { title: '📊 تحليل المبيعات الشامل', bc: 'التقارير / مؤشرات الأداء' },
     'monthcmp': { title: '📅 مقارنة الأشهر والنمو', bc: 'التقارير / مؤشرات الأداء' },
     'custfollow': { title: '👥 كشف حساب ومتابعة العملاء', bc: 'العملاء / الذمم الآجلة' },
     'att': { title: '⏱ الحضور والانصراف والورديات', bc: 'شؤون الموظفين / البصمة' },
@@ -6740,7 +6689,7 @@ function swTab(name, el) {
   if (name==='att')   { if (!unsubAtt) listenAttendance(); renderAttPane(); }
   if (name==='budget')    { initBudgetPane(); }
   if (name==='overseas')  { renderOverseasPane(); }
-  if (name==='salesdb')   { initSalesDb(); }
+  if (name==='salesdb')   { saInit(); }
   if (name==='monthcmp')  { initMonthCmp(); }
   if (name==='custfollow'){
     const showCust = (me && me.role === 'admin') && (typeof systemModules !== 'undefined' && systemModules.showCustModule === true);
@@ -21032,6 +20981,246 @@ function printBudget() {
     +'<script>window.onload=function(){window.print();window.close();}<\/script>'
     +'</body></html>');
   win.document.close();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SALES ANALYSIS (LOCAL) — تحليل المبيعات الشامل (محلي على الجهاز فقط)
+//  الملف يُقرأ ويُحلَّل داخل المتصفح ويُحفظ في IndexedDB على نفس الجهاز.
+//  لا يتم رفع أي بيانات إلى Supabase أو Vercel أو أي سيرفر.
+// ═══════════════════════════════════════════════════════════════════
+const SA_DB='asafra_local_sales_v1', SA_STORE='data';
+let saRows=null, saMeta=null, saCharts={}, saTypes=[];
+// أعمدة الصف المضغوط
+const SA_I={inv:0,d:1,type:2,cust:3,code:4,name:5,qty:6,parts:7,total:8,cost:9,profit:10,cat:11,sup:12,price:13};
+
+function saIdb(){return new Promise((res,rej)=>{const r=indexedDB.open(SA_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(SA_STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function saIdbGet(k){const db=await saIdb();return new Promise((res,rej)=>{const t=db.transaction(SA_STORE,'readonly').objectStore(SA_STORE).get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error);});}
+async function saIdbSet(k,v){const db=await saIdb();return new Promise((res,rej)=>{const tx=db.transaction(SA_STORE,'readwrite');tx.objectStore(SA_STORE).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+async function saIdbDel(k){const db=await saIdb();return new Promise((res)=>{const tx=db.transaction(SA_STORE,'readwrite');tx.objectStore(SA_STORE).delete(k);tx.oncomplete=()=>res();tx.onerror=()=>res();});}
+
+const saEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const saF=(v,d=0)=>(Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const saPct=(a,b)=>b?(a/b*100):0;
+const saMonthAr=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const saMonLbl=m=>{const [y,mm]=m.split('-');return saMonthAr[+mm-1]+' '+y;};
+const saDayAr=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+async function saInit(){
+  if(!saRows){
+    try{const v=await saIdbGet('rows');if(v&&v.rows&&v.rows.length){saRows=v.rows;saMeta=v.meta||{};}}catch(e){console.warn('saInit idb',e);}
+  }
+  saUpdateStatus();
+  if(saRows) saRender();
+}
+function saUpdateStatus(){
+  const el=document.getElementById('saStatus'),box=document.getElementById('saUpBox'),lbl=document.getElementById('saUpLbl');
+  if(!el)return;
+  if(saRows){
+    el.innerHTML='<span style="color:#48bb78;">✅ '+saF(saRows.length)+' سطر — '+saEsc(saMeta.fileName||'')+' — محفوظ على هذا الجهاز فقط</span> <button class="btn btn-sm btn-gray" style="margin-right:8px;" onclick="saClear()">🗑 مسح البيانات من الجهاز</button>';
+    if(box)box.classList.add('done'); if(lbl)lbl.textContent=saMeta.fileName||'تم التحميل';
+  } else {
+    el.innerHTML='<span style="color:var(--text3);">لم يتم رفع ملف بعد. الملف يتحلل على جهازك فقط ومش بيترفع لأي سيرفر.</span>';
+    if(box)box.classList.remove('done'); if(lbl)lbl.textContent='اسحب ملف المبيعات (Excel) هنا أو اضغط للاختيار';
+    const r=document.getElementById('saResults'); if(r)r.style.display='none';
+  }
+}
+async function saClear(){
+  if(!confirm('مسح بيانات المبيعات المحفوظة على هذا الجهاز؟'))return;
+  await saIdbDel('rows'); saRows=null; saMeta=null; Object.values(saCharts).forEach(c=>{try{c.destroy()}catch(e){}}); saCharts={}; saUpdateStatus();
+}
+function saDrop(ev){ev.preventDefault();rpDragLeave('saUpBox');const f=ev.dataTransfer.files[0];if(f)saLoadFile(f);}
+
+function saSerialToISO(v){
+  if(v==null||v==='')return '';
+  if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10);}
+  if(v instanceof Date){return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');}
+  const s=String(v).trim();
+  let m=s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/); if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return '';
+}
+function saNum(v){if(typeof v==='number')return v;const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isNaN(n)?0:n;}
+
+function saLoadFile(file){
+  if(!file)return;
+  const st=document.getElementById('saStatus'); if(st)st.innerHTML='<span style="color:#f6ad55;">⏳ جاري قراءة وتحليل الملف على جهازك...</span>';
+  const reader=new FileReader();
+  reader.onload=async ev=>{
+    try{
+      await ensureXLSX();
+      await new Promise(r=>setTimeout(r,30));
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+      let hi=aoa.findIndex(r=>r&&r.some(c=>String(c||'').trim()==='كود البيع'));
+      if(hi<0) throw new Error('الملف مش بنفس شكل تقرير المبيعات (مش لاقي عمود "كود البيع")');
+      const H=aoa[hi].map(c=>String(c||'').trim());
+      const col=n=>H.indexOf(n);
+      const c={inv:col('كود البيع'),d:col('تاريخ البيع'),type:col('نوعية البيع'),cust:col('اسم العميل'),code:col('كود الصنف'),name:col('اسم الصنف'),price:col('سعر البيع'),qty:col('الكمية'),parts:col('الاجزاء'),total:col('اجمالي سعر البيع'),cost:col('اجمالي التكلفة'),profit:col('الربحية'),cat:col('التصنيف الفرعي'),sup:col('المصنع / المورد')};
+      const miss=['inv','d','total','cost'].filter(k=>c[k]<0);
+      if(miss.length) throw new Error('أعمدة ناقصة في الملف: '+miss.join(', '));
+      const types=[], tIdx={};
+      const rows=[];
+      for(let i=hi+1;i<aoa.length;i++){
+        const r=aoa[i]; if(!r||r[c.inv]==null||r[c.inv]==='')continue;
+        const d=saSerialToISO(r[c.d]); if(!d)continue;
+        const t=String((c.type>=0?r[c.type]:'')||'غير محدد').trim();
+        if(!(t in tIdx)){tIdx[t]=types.length;types.push(t);}
+        const total=saNum(r[c.total]),cost=saNum(r[c.cost]);
+        const profit=c.profit>=0&&r[c.profit]!=null?saNum(r[c.profit]):total-cost;
+        rows.push([String(r[c.inv]),d,tIdx[t],c.cust>=0&&r[c.cust]?String(r[c.cust]).replace(/\s+/g,' ').trim():'',c.code>=0&&r[c.code]!=null?String(r[c.code]):'',c.name>=0&&r[c.name]?String(r[c.name]).trim():'',c.qty>=0?saNum(r[c.qty]):0,c.parts>=0?saNum(r[c.parts]):0,total,cost,profit,c.cat>=0&&r[c.cat]?String(r[c.cat]).trim():'غير مصنف',c.sup>=0&&r[c.sup]?String(r[c.sup]).trim():'غير محدد',c.price>=0?saNum(r[c.price]):0]);
+      }
+      if(!rows.length) throw new Error('مفيش صفوف بيانات صالحة في الملف');
+      saRows=rows; saMeta={fileName:file.name,loadedAt:new Date().toISOString(),types};
+      try{await saIdbSet('rows',{rows,meta:saMeta});}catch(e){console.warn('saIdbSet',e);toast('⚠️ التحليل اشتغل بس ما اتحفظش على الجهاز (المساحة)',false);}
+      const fFrom=document.getElementById('saFrom'),fTo=document.getElementById('saTo'); if(fFrom)fFrom.value=''; if(fTo)fTo.value='';
+      saUpdateStatus(); saRender();
+      toast('✅ تم تحليل '+saF(rows.length)+' سطر على جهازك');
+    }catch(e){console.error(e);if(st)st.innerHTML='<span style="color:#fc8181;">❌ '+saEsc(e.message||e)+'</span>';}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function saGetFiltered(){
+  const from=document.getElementById('saFrom')?.value||'', to=document.getElementById('saTo')?.value||'', tp=document.getElementById('saType')?.value||'';
+  return saRows.filter(r=>(!from||r[1]>=from)&&(!to||r[1]<=to)&&(tp===''||String(r[2])===tp));
+}
+function saSetRange(k){
+  const all=saRows.map(r=>r[1]); let max=all.reduce((a,b)=>b>a?b:a,'');
+  const md=new Date(max+'T00:00:00Z'); let from='';
+  if(k==='30'){const d=new Date(md);d.setUTCDate(d.getUTCDate()-29);from=d.toISOString().slice(0,10);}
+  else if(k==='90'){const d=new Date(md);d.setUTCDate(d.getUTCDate()-89);from=d.toISOString().slice(0,10);}
+  else if(k==='month'){from=max.slice(0,7)+'-01';}
+  else if(k==='year'){from=max.slice(0,4)+'-01-01';}
+  else {max='';}
+  document.getElementById('saFrom').value=from; document.getElementById('saTo').value=k==='all'?'':max; saRender();
+}
+
+function saAgg(map,key,r){let o=map.get(key);if(!o){o={sales:0,cost:0,profit:0,qty:0,parts:0,lines:0,inv:new Set(),ret:0};map.set(key,o);}o.sales+=r[8];o.cost+=r[9];o.profit+=r[10];o.qty+=r[6];o.parts+=r[7];o.lines++;o.inv.add(r[0]);if(r[8]<0)o.ret+=-r[8];return o;}
+
+function saTable(head,rows,opts={}){
+  return '<div class="sa-tbl-wrap"'+(opts.max?' style="max-height:'+opts.max+'px"':'')+'><table class="sa-tbl"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+head.length+'" style="text-align:center;color:var(--text3);">لا توجد بيانات</td></tr>')+'</tbody></table></div>';
+}
+function saChart(id,cfg){if(typeof Chart==='undefined')return;try{if(saCharts[id])saCharts[id].destroy();const el=document.getElementById(id);if(!el)return;saCharts[id]=new Chart(el,cfg);}catch(e){console.warn('chart',id,e);}}
+
+function saRender(){
+  if(!saRows)return;
+  const res=document.getElementById('saResults'); res.style.display='';
+  const types=(saMeta&&saMeta.types)||[];
+  const sel=document.getElementById('saType');
+  if(sel&&sel.options.length!==types.length+1){const cur=sel.value;sel.innerHTML='<option value="">كل أنواع البيع</option>'+types.map((t,i)=>'<option value="'+i+'">'+saEsc(t)+'</option>').join('');sel.value=cur;}
+  const R=saGetFiltered();
+  if(!R.length){document.getElementById('saBody').innerHTML='<div class="nd"><div class="nd-i">📭</div><p>مفيش بيانات في الفترة دي</p></div>';return;}
+  const isDeliv=r=>/توصيل/.test(r[5]);
+  const tIsDeliv=types.map(t=>/توصيل/.test(t));
+  // ── إجماليات ──
+  let sales=0,cost=0,profit=0,retVal=0,retProfit=0,retLines=0,lossVal=0,lossLines=0,delFeeRev=0,delFeeProfit=0,delFeeLines=0,delCancel=0;
+  const invSet=new Map(); // inv -> {d,type,cust,sales,profit,pos,neg}
+  const byMonth=new Map(),byDay=new Map(),byType=new Map(),byItem=new Map(),byCat=new Map(),bySup=new Map(),byCust=new Map(),retItems=new Map(),lossItems=new Map(),byWd=new Map();
+  let minD='9999',maxD='0000';
+  for(const r of R){
+    sales+=r[8];cost+=r[9];profit+=r[10];
+    if(r[1]<minD)minD=r[1]; if(r[1]>maxD)maxD=r[1];
+    let iv=invSet.get(r[0]); if(!iv){iv={d:r[1],type:r[2],cust:r[3],sales:0,profit:0,pos:0,neg:0};invSet.set(r[0],iv);} iv.sales+=r[8];iv.profit+=r[10]; if(r[8]<0)iv.neg++;else iv.pos++;
+    if(r[8]<0){if(isDeliv(r)){delCancel+=-r[8];}else{retVal+=-r[8];retProfit+=-r[10];retLines++;saAgg(retItems,r[5]||r[4],r);}}
+    else if(r[10]<-0.005){lossVal+=-r[10];lossLines++;saAgg(lossItems,r[5]||r[4],r);}
+    if(isDeliv(r)){delFeeRev+=r[8];delFeeProfit+=r[10];delFeeLines++;}
+    saAgg(byMonth,r[1].slice(0,7),r); saAgg(byDay,r[1],r); saAgg(byType,r[2],r);
+    if(!isDeliv(r)){saAgg(byItem,r[5]||r[4],r); saAgg(byCat,r[11],r); saAgg(bySup,r[12],r);}
+    if(r[3]){const o=saAgg(byCust,r[3],r);if(!o.last||r[1]>o.last)o.last=r[1];if(!o.first||r[1]<o.first)o.first=r[1];o.months=o.months||new Set();o.months.add(r[1].slice(0,7));}
+  }
+  const nInv=invSet.size, margin=saPct(profit,sales);
+  const saleInv=[...invSet.values()].filter(v=>v.pos>0);
+  const avgInv=saleInv.length?saleInv.reduce((s,v)=>s+v.sales,0)/saleInv.length:0;
+  const pureRetInv=[...invSet.values()].filter(v=>v.pos===0&&v.neg>0);
+  const pureRetVal=pureRetInv.reduce((s,v)=>s-v.sales,0);
+  const nDays=byDay.size, avgDay=nDays?sales/nDays:0;
+
+  // ── شهور ──
+  const months=[...byMonth.keys()].sort();
+  const mRows=months.map((m,i)=>{const o=byMonth.get(m),p=i?byMonth.get(months[i-1]):null;const g=p&&p.sales?saPct(o.sales-p.sales,p.sales):null;const days=[...byDay.keys()].filter(d=>d.startsWith(m)).length;
+    return {m,o,g,days};});
+  // delivery share per month
+  const delByMonth=new Map(); for(const r of R){if(tIsDeliv[r[2]]){delByMonth.set(r[1].slice(0,7),(delByMonth.get(r[1].slice(0,7))||0)+r[8]);}}
+  const lastFull=months.length>1?months[months.length-2]:null, lastM=months[months.length-1];
+
+  // ── عملاء متوقفين ──
+  const cutoff=new Date(maxD+'T00:00:00Z'); cutoff.setUTCDate(cutoff.getUTCDate()-30); const cutS=cutoff.toISOString().slice(0,10);
+  const custArr=[...byCust.entries()].map(([k,o])=>({k,...o,nInv:o.inv.size}));
+  const lapsed=custArr.filter(c=>c.nInv>=3&&c.last<cutS).sort((a,b)=>b.sales-a.sales);
+  const lapsedVal=lapsed.reduce((s,c)=>s+c.sales,0);
+  const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5);
+
+  // ── أصناف ──
+  const items=[...byItem.entries()].map(([k,o])=>({k,...o,m:saPct(o.profit,o.sales)}));
+  const topProfit=[...items].sort((a,b)=>b.profit-a.profit).slice(0,20);
+  const topSales=[...items].sort((a,b)=>b.sales-a.sales).slice(0,20);
+  const lowMargin=items.filter(x=>x.sales>=500).sort((a,b)=>a.m-b.m).slice(0,20);
+  const cats=[...byCat.entries()].map(([k,o])=>({k,...o})).sort((a,b)=>b.sales-a.sales);
+  const sups=[...bySup.entries()].map(([k,o])=>({k,...o})).sort((a,b)=>b.profit-a.profit);
+  const pareto=(()=>{const s=[...items].filter(x=>x.sales>0).sort((a,b)=>b.sales-a.sales);const tot=s.reduce((a,b)=>a+b.sales,0);let acc=0,n=0;for(const x of s){acc+=x.sales;n++;if(acc>=tot*0.8)break;}return {n,all:s.length};})();
+
+  // ── أيام الأسبوع ──
+  for(const [d,o] of byDay){const wd=new Date(d+'T00:00:00Z').getUTCDay();let w=byWd.get(wd);if(!w){w={sales:0,days:0,inv:0};byWd.set(wd,w);}w.sales+=o.sales;w.days++;w.inv+=o.inv.size;}
+
+  // ── رؤى تلقائية ──
+  const ins=[];
+  if(lastFull&&months.length>=3){const a=byMonth.get(lastFull),b=byMonth.get(months[months.length-3]);const g=saPct(a.sales-b.sales,b.sales);ins.push((g>=0?'📈':'📉')+' مبيعات '+saMonLbl(lastFull)+' '+saF(a.sales)+' ج، '+(g>=0?'أعلى':'أقل')+' من '+saMonLbl(months[months.length-3])+' بنسبة '+saF(Math.abs(g),1)+'%.');}
+  const bestM=months.reduce((b,m)=>!b||byMonth.get(m).sales>byMonth.get(b).sales?m:b,null); if(bestM)ins.push('🏆 أعلى شهر مبيعات: '+saMonLbl(bestM)+' ('+saF(byMonth.get(bestM).sales)+' ج).');
+  ins.push('💰 هامش الربح الإجمالي '+saF(margin,1)+'% — صافي ربح '+saF(profit)+' ج على مبيعات '+saF(sales)+' ج.');
+  if(months.length>=4){const dm=months.slice(-4,-1).map(m=>({m,v:delByMonth.get(m)||0}));const f=dm[0].v,l=dm[dm.length-1].v;if(f>0){const g=saPct(l-f,f);if(Math.abs(g)>=10)ins.push((g<0?'🛵📉':'🛵📈')+' مبيعات التوصيل '+(g<0?'نزلت':'زادت')+' '+saF(Math.abs(g),0)+'% بين '+saMonLbl(dm[0].m)+' و'+saMonLbl(dm[dm.length-1].m)+'.');}}
+  if(lapsed.length)ins.push('⚠️ '+lapsed.length+' عميل منتظم (3 فواتير أو أكتر) ما اشتروش من أكتر من 30 يوم، كانوا بيشتروا بإجمالي '+saF(lapsedVal)+' ج.');
+  if(retVal>0){const topRet=[...retItems.entries()].sort((a,b)=>b[1].ret-a[1].ret)[0];ins.push('↩️ المرتجعات '+saF(retVal)+' ج ('+saF(saPct(retVal,sales+retVal),1)+'% من المبيعات) في '+saF(pureRetInv.length)+' فاتورة مرتجع'+(topRet?'، وأكتر صنف مرتجع: '+saEsc(topRet[0])+' ('+saF(topRet[1].ret)+' ج).':'.'));}
+  if(lossLines)ins.push('🔻 '+saF(lossLines)+' سطر بيع تحت التكلفة، خسارة '+saF(lossVal)+' ج.');
+  if(delFeeLines){const dp=saPct(delFeeProfit,delFeeRev);ins.push('🛵 رسوم التوصيل: '+saF(delFeeLines)+' سطر بصافي إيراد '+saF(delFeeRev)+' ج'+(Math.abs(delFeeProfit)<1?' — <b>متسجلة بالتكلفة فربحها صفر</b>.':' وربح '+saF(delFeeProfit)+' ج ('+saF(dp,0)+'%)')+(delCancel?'، واتلغى منها رسوم بقيمة '+saF(delCancel)+' ج.':'.'));}
+  ins.push('📦 '+pareto.n+' صنف بس (من '+saF(pareto.all)+') بيعملوا 80% من المبيعات.');
+  const bestWd=[...byWd.entries()].sort((a,b)=>b[1].sales/b[1].days-a[1].sales/a[1].days)[0]; if(bestWd)ins.push('📅 أقوى يوم في الأسبوع: '+saDayAr[bestWd[0]]+' (متوسط '+saF(bestWd[1].sales/bestWd[1].days)+' ج).');
+
+  // ── HTML ──
+  const kpi=(ic,l,v,sub,col)=>'<div class="sa-kpi" style="border-top-color:'+col+'"><div class="sa-kpi-l">'+ic+' '+l+'</div><div class="sa-kpi-v">'+v+'</div>'+(sub?'<div class="sa-kpi-s">'+sub+'</div>':'')+'</div>';
+  const trC=(x)=>x==null?'—':'<span style="color:'+(x>=0?'#48bb78':'#fc8181')+'">'+(x>=0?'▲ ':'▼ ')+saF(Math.abs(x),1)+'%</span>';
+  let h='';
+  h+='<div class="sa-period">الفترة: <b>'+minD+'</b> ← <b>'+maxD+'</b> — '+saF(nDays)+' يوم عمل</div>';
+  h+='<div class="sa-kpis">'+
+    kpi('💵','صافي المبيعات',saF(sales)+' ج','متوسط يومي '+saF(avgDay)+' ج','#38b2ac')+
+    kpi('📈','صافي الربح',saF(profit)+' ج','هامش '+saF(margin,1)+'%','#48bb78')+
+    kpi('🏷️','التكلفة',saF(cost)+' ج','','#a0aec0')+
+    kpi('🧾','عدد الفواتير',saF(nInv),'متوسط الفاتورة '+saF(avgInv,1)+' ج','#9f7aea')+
+    kpi('↩️','المرتجعات',saF(retVal)+' ج',saF(retLines)+' سطر','#f6ad55')+
+    kpi('🔻','بيع تحت التكلفة',saF(lossVal)+' ج',saF(lossLines)+' سطر','#fc8181')+
+    kpi('👥','عملاء بالاسم',saF(byCust.size),lapsed.length+' متوقف','#4299e1')+
+    kpi('📦','أصناف مباعة',saF(items.length),'','#ed8936')+
+  '</div>';
+  h+='<div class="sa-card sa-ins"><div class="sa-h">💡 أهم الملاحظات</div><ul>'+ins.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';
+  h+='<div class="sa-grid2"><div class="sa-card"><div class="sa-h">📅 المبيعات والربح شهرياً</div><div class="sa-chart"><canvas id="saChMonth"></canvas></div></div><div class="sa-card"><div class="sa-h">📊 آخر 60 يوم</div><div class="sa-chart"><canvas id="saChDaily"></canvas></div></div></div>';
+  h+='<div class="sa-card"><div class="sa-h">📆 مقارنة الأشهر</div>'+saTable(['الشهر','المبيعات','النمو','الربح','الهامش','الفواتير','متوسط الفاتورة','متوسط يومي','التوصيل','المرتجعات'],mRows.map(({m,o,g,days})=>{const inv=[...o.inv].length;return '<tr><td><b>'+saMonLbl(m)+'</b></td><td>'+saF(o.sales)+'</td><td>'+trC(g)+'</td><td>'+saF(o.profit)+'</td><td>'+saF(saPct(o.profit,o.sales),1)+'%</td><td>'+saF(inv)+'</td><td>'+saF(inv?o.sales/inv:0,1)+'</td><td>'+saF(days?o.sales/days:0)+'</td><td>'+saF(delByMonth.get(m)||0)+'</td><td>'+saF(o.ret)+'</td></tr>';}))+'</div>';
+  const typeRows=[...byType.entries()].sort((a,b)=>b[1].sales-a[1].sales);
+  h+='<div class="sa-grid2"><div class="sa-card"><div class="sa-h">💳 أنواع البيع</div>'+saTable(['النوع','المبيعات','النسبة','الربح','الهامش','الفواتير','متوسط الفاتورة'],typeRows.map(([t,o])=>'<tr><td><b>'+saEsc(types[t])+'</b></td><td>'+saF(o.sales)+'</td><td>'+saF(saPct(o.sales,sales),1)+'%</td><td>'+saF(o.profit)+'</td><td>'+saF(saPct(o.profit,o.sales),1)+'%</td><td>'+saF(o.inv.size)+'</td><td>'+saF(o.inv.size?o.sales/o.inv.size:0,1)+'</td></tr>'))+'<div class="sa-chart" style="height:200px;margin-top:10px;"><canvas id="saChType"></canvas></div></div>';
+  h+='<div class="sa-card"><div class="sa-h">📅 أيام الأسبوع (متوسط)</div>'+saTable(['اليوم','متوسط المبيعات','متوسط الفواتير'],[0,1,2,3,4,5,6].filter(d=>byWd.has(d)).map(d=>{const w=byWd.get(d);return '<tr><td>'+saDayAr[d]+'</td><td>'+saF(w.sales/w.days)+'</td><td>'+saF(w.inv/w.days)+'</td></tr>';}))+'</div></div>';
+  const itRow=x=>'<tr><td title="'+saEsc(x.k)+'">'+saEsc(x.k)+'</td><td>'+saF(x.sales)+'</td><td>'+saF(x.profit)+'</td><td>'+saF(x.m,1)+'%</td><td>'+saF(x.qty)+(x.parts?' + '+saF(x.parts)+' جزء':'')+'</td></tr>';
+  h+='<div class="sa-grid2"><div class="sa-card"><div class="sa-h">🏆 أعلى 20 صنف ربحاً</div>'+saTable(['الصنف','المبيعات','الربح','الهامش','الكمية'],topProfit.map(itRow),{max:420})+'</div>';
+  h+='<div class="sa-card"><div class="sa-h">💵 أعلى 20 صنف مبيعاً</div>'+saTable(['الصنف','المبيعات','الربح','الهامش','الكمية'],topSales.map(itRow),{max:420})+'</div></div>';
+  h+='<div class="sa-grid2"><div class="sa-card"><div class="sa-h">⚠️ أقل الأصناف هامشاً (مبيعات 500 ج فأكثر)</div>'+saTable(['الصنف','المبيعات','الربح','الهامش','الكمية'],lowMargin.map(itRow),{max:420})+'</div>';
+  const lossArr=[...lossItems.entries()].map(([k,o])=>({k,...o})).sort((a,b)=>a.profit-b.profit).slice(0,20);
+  h+='<div class="sa-card"><div class="sa-h">🔻 أصناف اتباعت تحت التكلفة</div>'+saTable(['الصنف','مرات','قيمة البيع','الخسارة'],lossArr.map(x=>'<tr><td>'+saEsc(x.k)+'</td><td>'+saF(x.lines)+'</td><td>'+saF(x.sales)+'</td><td style="color:#fc8181">'+saF(-x.profit)+'</td></tr>'),{max:420})+'</div></div>';
+  h+='<div class="sa-grid2"><div class="sa-card"><div class="sa-h">🗂️ التصنيفات</div>'+saTable(['التصنيف','المبيعات','النسبة','الربح','الهامش'],cats.map(x=>'<tr><td>'+saEsc(x.k)+'</td><td>'+saF(x.sales)+'</td><td>'+saF(saPct(x.sales,sales),1)+'%</td><td>'+saF(x.profit)+'</td><td>'+saF(saPct(x.profit,x.sales),1)+'%</td></tr>'),{max:420})+'</div>';
+  h+='<div class="sa-card"><div class="sa-h">🏭 الموردين / الشركات (حسب الربح)</div>'+saTable(['المورد','المبيعات','الربح','الهامش','أصناف'],sups.slice(0,40).map(x=>'<tr><td>'+saEsc(x.k)+'</td><td>'+saF(x.sales)+'</td><td>'+saF(x.profit)+'</td><td>'+saF(saPct(x.profit,x.sales),1)+'%</td><td>'+saF(x.lines)+'</td></tr>'),{max:420})+'</div></div>';
+  const topCust=[...custArr].sort((a,b)=>b.profit-a.profit).slice(0,25);
+  h+='<div class="sa-grid2"><div class="sa-card"><div class="sa-h">👑 أهم العملاء (حسب الربح)</div>'+saTable(['العميل','الفواتير','المبيعات','الربح','آخر شراء'],topCust.map(c=>'<tr><td>'+saEsc(c.k)+'</td><td>'+saF(c.nInv)+'</td><td>'+saF(c.sales)+'</td><td>'+saF(c.profit)+'</td><td>'+c.last+'</td></tr>'),{max:440})+'</div>';
+  h+='<div class="sa-card"><div class="sa-h">🚪 عملاء متوقفين (3 فواتير+ ومفيش شراء آخر 30 يوم)</div>'+saTable(['العميل','الفواتير','إجمالي مشترياته','آخر شراء','من كام يوم'],lapsed.slice(0,60).map(c=>'<tr><td>'+saEsc(c.k)+'</td><td>'+saF(c.nInv)+'</td><td>'+saF(c.sales)+'</td><td>'+c.last+'</td><td style="color:#f6ad55">'+daysBetween(c.last,maxD)+'</td></tr>'),{max:440})+'</div></div>';
+  const retArr=[...retItems.entries()].map(([k,o])=>({k,...o})).sort((a,b)=>b.ret-a.ret).slice(0,20);
+  h+='<div class="sa-grid2"><div class="sa-card"><div class="sa-h">↩️ أكثر الأصناف مرتجعاً</div>'+saTable(['الصنف','مرات','قيمة المرتجع'],retArr.map(x=>'<tr><td>'+saEsc(x.k)+'</td><td>'+saF(x.lines)+'</td><td>'+saF(x.ret)+'</td></tr>'),{max:420})+'</div>';
+  const pr=[...invSet.entries()].filter(([k,v])=>v.pos===0&&v.neg>0).sort((a,b)=>a[1].sales-b[1].sales).slice(0,40);
+  h+='<div class="sa-card"><div class="sa-h">🧾 أكبر فواتير المرتجع</div>'+saTable(['رقم الفاتورة','التاريخ','النوع','العميل','القيمة'],pr.map(([k,v])=>'<tr><td>'+saEsc(k)+'</td><td>'+v.d+'</td><td>'+saEsc(types[v.type])+'</td><td>'+saEsc(v.cust||'—')+'</td><td style="color:#f6ad55">'+saF(-v.sales)+'</td></tr>'),{max:420})+'</div></div>';
+  document.getElementById('saBody').innerHTML=h;
+
+  // ── Charts ──
+  const tc=getComputedStyle(document.documentElement).getPropertyValue('--text2').trim()||'#888';
+  const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{family:'inherit'}}}},scales:{x:{ticks:{color:tc}},y:{ticks:{color:tc}}}};
+  saChart('saChMonth',{type:'bar',data:{labels:months.map(saMonLbl),datasets:[{label:'المبيعات',data:months.map(m=>Math.round(byMonth.get(m).sales)),backgroundColor:'rgba(56,178,172,.7)'},{label:'الربح',data:months.map(m=>Math.round(byMonth.get(m).profit)),backgroundColor:'rgba(72,187,120,.85)'}]},options:base});
+  const days=[...byDay.keys()].sort().slice(-60);
+  saChart('saChDaily',{type:'line',data:{labels:days.map(d=>d.slice(5)),datasets:[{label:'مبيعات اليوم',data:days.map(d=>Math.round(byDay.get(d).sales)),borderColor:'#4299e1',backgroundColor:'rgba(66,153,225,.15)',fill:true,tension:.3,pointRadius:1.5}]},options:base});
+  saChart('saChType',{type:'doughnut',data:{labels:typeRows.map(([t])=>types[t]),datasets:[{data:typeRows.map(([,o])=>Math.round(Math.max(o.sales,0))),backgroundColor:['#38b2ac','#ed8936','#9f7aea','#fc8181','#4299e1','#a0aec0']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:tc}}}}});
 }
 
 // ═══════════════════════════════════════════════════════════════════
