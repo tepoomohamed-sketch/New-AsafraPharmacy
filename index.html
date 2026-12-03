@@ -2752,7 +2752,6 @@ function ensureXLSX() {
 
       <div class="a-tabs">
         <div class="a-tab on" id="tLogin" onclick="swAuth('login')">تسجيل الدخول</div>
-        <div class="a-tab"    id="tReg"   onclick="swAuth('reg')">حساب جديد</div>
       </div>
 
       <!-- LOGIN FORM -->
@@ -2763,16 +2762,8 @@ function ensureXLSX() {
         <button class="btn btn-primary" id="lBtn" onclick="doLogin()">🔐 دخول</button>
       </div>
 
-      <!-- REGISTER FORM -->
-      <div class="a-form" id="fReg">
-        <div class="fg"><label for="rName">👤 الاسم كاملاً</label><input type="text" id="rName" placeholder="مثال: محمد أحمد"/></div>
-        <div class="fg"><label for="rEmail">📧 البريد الإلكتروني</label><input type="email" id="rEmail" placeholder="example@gmail.com" dir="ltr"/></div>
-        <div class="fg"><label for="rPass">🔒 كلمة المرور</label><input type="password" id="rPass" placeholder="6 أحرف على الأقل" dir="ltr"/></div>
-        <div class="fg"><label for="rPass2">🔒 تأكيد كلمة المرور</label><input type="password" id="rPass2" placeholder="أعد كتابة كلمة المرور" dir="ltr" onkeydown="if(event.key==='Enter')doRegister()"/></div>
-        <div class="err" id="rErr"></div>
-        <button class="btn btn-primary" id="rBtn" onclick="doRegister()">✅ إنشاء الحساب</button>
-        <p style="text-align:center;font-size:.78rem;color:#a0aec0;margin-top:10px;">أول شخص يسجل يصبح مديراً تلقائياً</p>
-      </div>
+      <!-- التسجيل الذاتي مقفول: الحسابات الجديدة يضيفها المدير فقط -->
+      <p style="text-align:center;font-size:.78rem;color:#a0aec0;margin-top:10px;">🔒 إنشاء الحسابات متاح للمدير فقط — تواصل مع المدير لإضافتك</p>
     </div>
   </div>
 </div>
@@ -4932,6 +4923,12 @@ function ensureXLSX() {
     <div class="pane" id="pane-users">
       <div class="card">
         <div class="card-t">👥 إدارة الموظفين</div>
+        <div id="addEmpBox" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:14px;padding:12px;border:1.5px dashed var(--border);border-radius:12px;">
+          <div class="fg" style="flex:1;min-width:150px;margin:0;"><label for="newEmpName">👤 اسم الموظف</label><input type="text" id="newEmpName" placeholder="مثال: محمد أحمد"/></div>
+          <div class="fg" style="flex:1;min-width:180px;margin:0;"><label for="newEmpEmail">📧 بريد الموظف</label><input type="email" id="newEmpEmail" placeholder="example@gmail.com" dir="ltr"/></div>
+          <button class="btn btn-primary btn-sm" onclick="addEmployeeByAdmin()">➕ إضافة موظف</button>
+          <div style="width:100%;font-size:.74rem;color:var(--text3);">بعد الإضافة: أنشئ له حساب بنفس البريد من Firebase Console ← Authentication ← Users ← Add user، وابعتله كلمة المرور.</div>
+        </div>
         <div id="usersList"></div>
       </div>
     </div>
@@ -5782,9 +5779,9 @@ async function loadAndListenCustomItems() {
 // ═══════════════════════════════════════════
 function swAuth(tab) {
   document.getElementById('fLogin').classList.toggle('on', tab==='login');
-  document.getElementById('fReg').classList.toggle('on',   tab==='reg');
+  document.getElementById('fReg')?.classList.toggle('on',   tab==='reg');
   document.getElementById('tLogin').classList.toggle('on', tab==='login');
-  document.getElementById('tReg').classList.toggle('on',   tab==='reg');
+  document.getElementById('tReg')?.classList.toggle('on',   tab==='reg');
 }
 
 async function doLogin() {
@@ -5816,6 +5813,9 @@ async function doLogin() {
 }
 
 async function doRegister() {
+  // 🔒 التسجيل الذاتي مقفول — المدير فقط يضيف الموظفين من تبويب المستخدمين
+  toast('🔒 إنشاء الحسابات متاح للمدير فقط', false);
+  return;
   const name  = document.getElementById('rName').value.trim();
   const email = document.getElementById('rEmail').value.trim();
   const pass  = document.getElementById('rPass').value;
@@ -5932,6 +5932,11 @@ async function onAuth(user) {
         userRow = createdRow;
       }
     }
+    // ربط حساب أضافه المدير مسبقاً بالبريد (id يبدأ بـ pre_) بـ Firebase UID عند أول دخول
+    if (userRow && userRow.id !== user.uid && String(userRow.id).startsWith('pre_')) {
+      const {data: linked, error: linkErr} = await sb.from('users').update({ id: user.uid }).eq('id', userRow.id).select('*').maybeSingle();
+      if (!linkErr && linked) userRow = linked;
+    }
     // المستخدمون التاليون يحتاجون سجلاً مفعلاً في جدول users
     if (!userRow) {
       localStorage.removeItem('asafra_cached_me_v1');
@@ -5986,6 +5991,22 @@ async function loadUsers() {
   users = {};
   (uRows||[]).forEach(r => { users[r.id] = r; });
   try { localStorage.setItem('asafra_cached_users_v1', JSON.stringify(users)); } catch(e){}
+}
+
+// ➕ إضافة موظف بواسطة المدير فقط (بديل التسجيل الذاتي)
+async function addEmployeeByAdmin() {
+  if (!me || me.role !== 'admin') { toast('❌ غير مصرح: إضافة الموظفين للمدير فقط', false); return; }
+  const name  = (document.getElementById('newEmpName')?.value || '').trim();
+  const email = (document.getElementById('newEmpEmail')?.value || '').trim().toLowerCase();
+  if (!name) { toast('⚠️ أدخل اسم الموظف', false); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('⚠️ أدخل بريد إلكتروني صحيح', false); return; }
+  if (Object.values(users).some(u => (u.email||'').toLowerCase() === email)) { toast('⚠️ البريد ده مضاف بالفعل', false); return; }
+  const row = { id: 'pre_' + crypto.randomUUID(), name, email, role: 'employee', permissions: {} };
+  const {error} = await sb.from('users').insert(row);
+  if (error) { toast('❌ فشل إضافة الموظف: ' + error.message, false); return; }
+  document.getElementById('newEmpName').value = ''; document.getElementById('newEmpEmail').value = '';
+  await loadUsers(); renderUsersTab();
+  toast('✅ تمت إضافة الموظف — أنشئ له حساب Firebase بنفس البريد');
 }
 
 async function setRole(uid, role) {
