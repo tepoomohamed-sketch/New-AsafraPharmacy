@@ -7354,6 +7354,21 @@ async function doSave() {
     return;
   }
 
+  // ── اسم الموظف إجباري في قيود الرواتب ──
+  if ((co === 'رواتب' || (co||'').includes('رواتب')) && !inv) {
+    toast('⚠️ يرجى اختيار اسم الموظف المستلم للراتب أولاً — لا يمكن حفظ قيد رواتب بدون اسم!', false);
+    const sEl = document.getElementById('eInvSel');
+    if (sEl) {
+      sEl.focus();
+      sEl.classList.remove('shake-alert');
+      void sEl.offsetWidth;
+      sEl.classList.add('shake-alert');
+      setTimeout(() => sEl.classList.remove('shake-alert'), 600);
+    }
+    _resetSaveLock();
+    return;
+  }
+
   if (btn) { btn.textContent='⏳ جاري الحفظ...'; btn.disabled=true; }
 
   const isInc = (co === 'حوافز ومكافآت' || co === 'حوافز' || co === 'مكافآت' || (co||'').includes('حوافز') || (co||'').includes('مكافآت'));
@@ -8682,11 +8697,13 @@ function renderAll() {
     }
 
     // Salary chart: group رواتب entries by employee name (invoice field)
-    const salEntries = filtered.filter(e=>e.company==='رواتب' && e.invoice);
+    // القيود القديمة بدون اسم موظف تظهر تحت "بدون اسم" حتى لا يضيع إجماليها
+    const SAL_NO_NAME = '⚠️ بدون اسم';
+    const salEntries = filtered.filter(e=>e.company==='رواتب');
     let salChartHtml = '';
     if (salEntries.length) {
       const byEmp = {};
-      salEntries.forEach(e=>{ byEmp[e.invoice]=(byEmp[e.invoice]||0)+(e.amount||0); });
+      salEntries.forEach(e=>{ const k = String(e.invoice||'').trim() || SAL_NO_NAME; byEmp[k]=(byEmp[k]||0)+(e.amount||0); });
       const sorted = Object.entries(byEmp).sort((a,b)=>b[1]-a[1]);
       const maxAmt = sorted[0]?.[1] || 1;
       salChartHtml = `<div class="sal-chart-wrap">
