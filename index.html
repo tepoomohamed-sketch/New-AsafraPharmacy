@@ -2809,8 +2809,8 @@ function ensureXLSX() {
           <span>الملخص والأرباح</span>
         </div>
         <div class="saliim-nav-item" data-tab="fincmp" id="navItemFinCmp" onclick="swTab('fincmp', this)">
-          <span class="saliim-item-icon">📅</span>
-          <span>مقارنة الشهور</span>
+          <span class="saliim-item-icon">📊</span>
+          <span>التحليل المالي</span>
         </div>
         <div class="saliim-nav-item" data-tab="overseas" id="navItemOverseas" onclick="swTab('overseas', this)">
           <span class="saliim-item-icon">🏢</span>
@@ -4415,43 +4415,84 @@ function ensureXLSX() {
       </div>
     </div>
 
-    <!-- ── MONTHS COMPARISON (admin) ── -->
+    <!-- ── FINANCIAL ANALYTICS DASHBOARD (admin) ── -->
     <div class="pane" id="pane-fincmp">
       <div class="card">
-        <div class="at-hdr" style="border-right-color:#6366f1;margin-bottom:16px;">
+        <div class="at-hdr" style="border-right-color:#2a78d6;margin-bottom:14px;">
           <div>
-            <div class="at-hdr-title">📅 مقارنة الشهور</div>
-            <div style="font-size:.75rem;opacity:.8;">الإيرادات · المصاريف · الرواتب · الطلبيات · رصيد الخزينة أول وآخر كل شهر</div>
+            <div class="at-hdr-title">📊 التحليل المالي</div>
+            <div style="font-size:.75rem;opacity:.8;">المبيعات · المصاريف · الموردين · الكاش فلو · مقارنة الشهور · تقرير مفصل</div>
           </div>
-          <button class="btn btn-sm" id="fcReloadBtn" onclick="fcLoad()" style="background:#6366f1;color:#fff;">🔄 تحديث</button>
+          <button class="btn btn-sm" id="fcReloadBtn" onclick="fcLoad()" style="background:#2a78d6;color:#fff;">🔄 تحديث</button>
         </div>
-        <div class="fc-bar">
-          <button class="dp-btn" data-fcn="2" onclick="fcPickLast(2)">آخر شهرين</button>
-          <button class="dp-btn" data-fcn="3" onclick="fcPickLast(3)">آخر 3 شهور</button>
-          <button class="dp-btn" data-fcn="6" onclick="fcPickLast(6)">آخر 6 شهور</button>
-          <button class="dp-btn" data-fcn="999" onclick="fcPickLast(999)">كل الشهور</button>
+        <div class="fc-filters">
+          <label>الفترة
+            <select id="fcPeriod" onchange="fcSetPeriod(this.value)">
+              <option value="month">الشهر الحالي</option>
+              <option value="lastMonth">الشهر اللي فات</option>
+              <option value="m3">آخر 3 شهور كاملة</option>
+              <option value="year">السنة دي</option>
+              <option value="custom">فترة تختارها</option>
+            </select></label>
+          <label>من <input type="date" id="fcFrom" onchange="fcDatesChanged()"></label>
+          <label>إلى <input type="date" id="fcTo" onchange="fcDatesChanged()"></label>
+          <label>مقارنة بـ
+            <select id="fcCmp" onchange="fcCmpChanged()">
+              <option value="prev">الفترة اللي قبلها</option>
+              <option value="yoy">نفس الفترة السنة اللي فاتت</option>
+              <option value="custom">فترة تختارها</option>
+            </select></label>
+          <span id="fcCmpDates" style="display:none;">
+            <label>من <input type="date" id="fcFrom2" onchange="fcRender()"></label>
+            <label>إلى <input type="date" id="fcTo2" onchange="fcRender()"></label>
+          </span>
+          <label title="بيتاخد تلقائي من ملف تحليل المبيعات لو مرفوع على الجهاز">هامش الربح % <input type="number" id="fcGm" min="1" max="90" step="0.1" placeholder="اختياري" style="width:84px;" onchange="fcSaveGm()"></label>
         </div>
-        <div style="font-size:.78rem;color:var(--text3);margin-bottom:6px;">أو اختار الشهور اللي عايز تقارنها ببعض:</div>
-        <div class="fc-bar" id="fcMonths"></div>
-        <label class="fc-same"><input type="checkbox" id="fcSameDays" onchange="fcRender()"> <span id="fcSameLbl">قارن نفس عدد الأيام من كل شهر</span></label>
-        <div id="fcBody" style="margin-top:14px;"></div>
+        <div id="fcRangeLbl" class="fc-note" style="margin-bottom:10px;"></div>
+        <div class="fc-tabs" id="fcTabs"></div>
+        <div id="fcBody"></div>
+        <div id="fcDrillBox"></div>
       </div>
     </div>
     <style>
+    .fc-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;}
+    .fc-filters label{font-size:.8rem;color:var(--text2);display:inline-flex;align-items:center;gap:5px;font-weight:700;}
+    .fc-filters input,.fc-filters select{padding:6px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--card);color:var(--text1);font-family:inherit;font-size:.82rem;}
+    .fc-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:16px;border-bottom:1px solid var(--border);}
+    .fc-tab{padding:9px 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text3);font-family:inherit;font-size:.86rem;font-weight:800;cursor:pointer;white-space:nowrap;}
+    .fc-tab.on{color:var(--text1);border-bottom-color:#2a78d6;}
     .fc-bar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;}
-    .fc-same{display:inline-flex;gap:7px;align-items:center;font-size:.82rem;color:var(--text2);cursor:pointer;}
-    .fc-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;margin-bottom:18px;}
-    .fc-tbl{width:100%;border-collapse:collapse;font-size:.86rem;}
-    .fc-tbl th,.fc-tbl td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border);color:var(--text1);}
+    .fc-same{display:inline-flex;gap:7px;align-items:center;font-size:.82rem;color:var(--text2);cursor:pointer;margin-bottom:12px;}
+    .fc-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-bottom:16px;}
+    .fc-kpi{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+    .fc-kpi-l{font-size:.76rem;color:var(--text3);font-weight:700;}
+    .fc-kpi-v{font-size:1.25rem;font-weight:900;color:var(--text1);margin:3px 0;}
+    .fc-kpi-s{font-size:.72rem;color:var(--text3);}
+    .fc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+    @media(max-width:900px){.fc-grid{grid-template-columns:minmax(0,1fr);}}
+    .fc-box{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0;margin-bottom:14px;}
+    .fc-grid .fc-box{margin-bottom:0;}
+    .fc-ch{position:relative;height:270px;}
+    .fc-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;}
+    .fc-tbl{width:100%;border-collapse:collapse;font-size:.84rem;}
+    .fc-tbl th,.fc-tbl td{padding:8px 11px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border);color:var(--text1);}
     .fc-tbl thead th{background:var(--card3);font-weight:800;color:var(--text2);}
     .fc-tbl th:first-child,.fc-tbl td:first-child{position:sticky;right:0;background:var(--card3);z-index:1;font-weight:700;}
-    .fc-tbl tr.fc-strong td{font-weight:900;background:rgba(99,102,241,.12);}
-    .fc-tbl tr.fc-strong td:first-child{background:var(--card3);}
+    .fc-tbl tr.fc-strong td{font-weight:900;background:var(--card3);}
+    .fc-tbl tr.fc-click{cursor:pointer;}
+    .fc-tbl tr.fc-click:hover td{background:var(--card3);}
     .fc-d{display:block;font-size:.7rem;font-weight:700;margin-top:2px;color:var(--text3);}
-    .fc-up{color:#48bb78;}.fc-dn{color:#fc8181;}
-    .fc-h{font-weight:800;color:var(--text1);font-size:.95rem;margin:4px 0 8px;}
-    .fc-note{font-size:.76rem;color:var(--text3);line-height:1.8;margin-bottom:16px;}
-    @media(max-width:600px){.fc-tbl{font-size:.78rem;}.fc-tbl th,.fc-tbl td{padding:7px 8px;}.fc-tbl td:first-child,.fc-tbl th:first-child{white-space:normal;min-width:96px;}}
+    .fc-up{color:#15803d;}.fc-dn{color:#c53030;}
+    body.dark-mode .fc-up{color:#4ade80;}body.dark-mode .fc-dn{color:#fc8181;}
+    .fc-h{font-weight:800;color:var(--text1);font-size:.93rem;margin:2px 0 10px;}
+    .fc-note{font-size:.77rem;color:var(--text3);line-height:1.8;margin:8px 0;}
+    .fc-ins{display:flex;gap:10px;padding:11px 12px;border:1px solid var(--border);border-right:4px solid #94a3b8;border-radius:10px;background:var(--card);margin-bottom:8px;}
+    .fc-ins.crit{border-right-color:#d03b3b;}.fc-ins.warn{border-right-color:#fab219;}.fc-ins.good{border-right-color:#0ca30c;}.fc-ins.info{border-right-color:#2a78d6;}
+    .fc-ins b{color:var(--text1);font-size:.87rem;}
+    .fc-ins p{margin:3px 0 0;font-size:.82rem;color:var(--text2);line-height:1.75;}
+    .fc-ins .act{color:var(--text1);font-weight:700;}
+    .fc-ins .tag{font-size:.68rem;font-weight:800;color:var(--text3);margin-right:6px;}
+    @media(max-width:600px){.fc-tbl{font-size:.77rem;}.fc-tbl th,.fc-tbl td{padding:7px 8px;}.fc-tbl td:first-child,.fc-tbl th:first-child{white-space:normal;min-width:96px;}.fc-kpis{grid-template-columns:1fr 1fr;}.fc-kpi-v{font-size:1.05rem;}}
     </style>
 
     <!-- ── SALES ANALYSIS — LOCAL ONLY (admin) ── -->
@@ -6281,7 +6322,7 @@ function renderSaliimNav() {
     html += '<div class="saliim-nav-item" data-tab="sum" onclick="swTab(\'sum\', this)">'
           + '<span class="saliim-item-icon">📊</span><span>الملخص والأرباح</span></div>';
     html += '<div class="saliim-nav-item" data-tab="fincmp" onclick="swTab(\'fincmp\', this)">'
-          + '<span class="saliim-item-icon">📅</span><span>مقارنة الشهور</span></div>';
+          + '<span class="saliim-item-icon">📊</span><span>التحليل المالي</span></div>';
   }
 
   const showCust = isAdmin && (typeof systemModules !== 'undefined' && systemModules.showCustModule === true);
@@ -6448,7 +6489,7 @@ function buildApp() {
       ? '<div class="tab" onclick="swTab(\'all\',this)">📋 كل الحركات</div>'
       : '<div class="tab" onclick="swTab(\'mine\',this)">📋 حركاتي</div>'}
     ${isAdmin ? '<div class="tab" onclick="swTab(\'sum\',this)">📊 الملخص</div>' : ''}
-    ${isAdmin ? '<div class="tab" onclick="swTab(\'fincmp\',this)">📅 مقارنة الشهور</div>' : ''}
+    ${isAdmin ? '<div class="tab" onclick="swTab(\'fincmp\',this)">📊 التحليل المالي</div>' : ''}
     ${isAdmin ? '<div class="tab" onclick="swTab(\'salesdb\',this)">📊 تحليل المبيعات</div>' : ''}
     ${canCust ? '<div class="tab" onclick="swTab(\'custfollow\',this)">👥 العملاء</div>' : ''}
     <div class="tab" onclick="swTab('tasks',this)">📌 المهام</div>
@@ -6582,7 +6623,7 @@ function swTab(name, el) {
     'cleansuper': { title: '🧹 رقابة النظافة والرفوف الميدانية', bc: 'الرقابة / متابعة الدليفري والخدمات' },
     'cleanoversight': { title: '🛡️ متابعة المشرفين ومسؤولي النظافة', bc: 'الرقابة العامة / تدقيق المشرفين والنظافة' },
     'sum': { title: '📊 الملخص المالي والأرباح', bc: 'الرئيسية / التقارير' },
-    'fincmp': { title: '📅 مقارنة الشهور', bc: 'الرئيسية / التقارير' },
+    'fincmp': { title: '📊 التحليل المالي', bc: 'الرئيسية / التقارير' },
     'overseas': { title: '🏢 متابعة ومطالبة فارما أوفر سيز', bc: 'الموردين / مطالبات شهرية' },
     'salesdb': { title: '📊 تحليل المبيعات الشامل', bc: 'التقارير / مؤشرات الأداء' },
     'monthcmp': { title: '📅 مقارنة الأشهر والنمو', bc: 'التقارير / مؤشرات الأداء' },
@@ -20487,31 +20528,36 @@ function generateProfReport() {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  MONTHS COMPARISON — مقارنة الشهور (قراءة فقط، لا يكتب أي بيانات)
+//  FINANCIAL ANALYTICS — التحليل المالي ومقارنة الشهور (قراءة فقط، لا يكتب أي بيانات)
+//  قواعد الحساب:
+//  • المبيعات = إيرادات الشيفتات فقط. تسوية الذمم والإيداعات مش مبيعات جديدة.
+//  • المشتريات = فواتير الموردين. سداد مطالبة أوفر سيز كاش خارج، مش شراء جديد.
+//  • المكافأة المؤجلة مع الراتب مش بتتحسب مصروف، لأنها بتظهر جوه قيد الراتب.
 // ═══════════════════════════════════════════════════════════════════
-let fcRows = null;        // كل القيود النشطة (بدون حد الستة أشهر)
-let fcCurBal = null;      // رصيد الخزينة الحالي
-let fcSel = null;         // الشهور المختارة
-let fcChart = null, fcBalChart = null;
-let fcLoadSeq = 0;
+let fcRows = null, fcCurBal = null, fcFirst = '', fcSel = null, fcLoadSeq = 0;
+let fcTab = 'over', fcCharts = [], fcDrills = [], fcCtx = null, fcSameDays = false;
+const FC_TABS = [['over', '🧭 نظرة عامة'], ['sales', '📈 المبيعات'], ['exp', '💸 المصاريف والرواتب'], ['sup', '📦 الموردين'],
+  ['cash', '🏦 الكاش فلو'], ['months', '📅 الشهور جنب بعض'], ['report', '📑 التقرير المفصل']];
+const FC_WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 function initFinCmp() {
   if (!me || me.role !== 'admin') { toast('⚠️ هذه الصفحة مخصصة للمدير فقط', false); swTab('add'); return; }
+  try { const g = localStorage.getItem('asafra_fc_gm'); if (g) document.getElementById('fcGm').value = g; } catch (e) {}
+  if (!document.getElementById('fcFrom').value) fcSetPeriod('month', true);
   if (fcRows) fcRender();
   fcLoad();
 }
 
 async function fcLoad() {
   const seq = ++fcLoadSeq;
-  const body = document.getElementById('fcBody');
-  const btn = document.getElementById('fcReloadBtn');
-  if (!fcRows && body) body.innerHTML = '<p style="color:var(--text3);padding:16px;text-align:center;">⏳ جاري تحميل كل الشهور...</p>';
+  const body = document.getElementById('fcBody'), btn = document.getElementById('fcReloadBtn');
+  if (!fcRows && body) body.innerHTML = '<p style="color:var(--text3);padding:16px;text-align:center;">⏳ جاري تحميل وتحليل كل الحركات...</p>';
   if (btn) btn.disabled = true;
   try {
     const all = [], step = 1000;
     for (let from = 0; ; from += step) {
       const { data, error } = await sb.from('entries')
-        .select('id,date,type,company,invoice,amount,notes')
+        .select('id,date,type,company,invoice,amount,notes,uname')
         .neq('deleted', true).order('id').range(from, from + step - 1);
       if (error) throw error;
       all.push(...(data || []));
@@ -20519,12 +20565,13 @@ async function fcLoad() {
     }
     const { data: bal, error: balErr } = await sb.from('meta').select('value').eq('key', 'balance').maybeSingle();
     if (balErr) throw balErr;
+    // ملف المبيعات المحلي (لو مرفوع) بيدينا هامش الربح الفعلي
+    if (!saRows) { try { const v = await Promise.race([saIdbGet('rows'), new Promise(r => setTimeout(r, 3000))]); if (v && v.rows && v.rows.length) { saRows = v.rows; saMeta = v.meta || {}; } } catch (e) {} }
     if (seq !== fcLoadSeq) return;
     const amt = bal && bal.value ? bal.value.amount : null;
     fcCurBal = (amt === null || amt === undefined || isNaN(amt)) ? null : Number(amt);
-    fcRows = all.filter(e => /^\d{4}-\d{2}-\d{2}/.test(e.date || ''));
-    const ms = fcMonthList();
-    fcSel = (fcSel || ms.slice(-6)).filter(m => ms.includes(m));
+    fcRows = all.filter(e => /^\d{4}-\d{2}-\d{2}/.test(e.date || '')).map(fcNorm);
+    fcFirst = fcRows.reduce((m, e) => !m || e.d < m ? e.d : m, '');
     fcRender();
   } catch (e) {
     if (seq !== fcLoadSeq) return;
@@ -20535,141 +20582,617 @@ async function fcLoad() {
   }
 }
 
-function fcMonthList() {
-  const cur = todayStr().slice(0, 7);
-  return [...new Set(fcRows.map(e => e.date.slice(0, 7)))].filter(m => m <= cur).sort();
+// ── تصنيف القيد ──
+function fcArNum(s) {
+  return parseFloat(String(s).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٬,]/g, '').replace('٫', '.')) || 0;
 }
-function fcPickLast(n) { if (!fcRows) return; fcSel = fcMonthList().slice(-n); fcRender(); }
-function fcToggle(m) {
-  if (fcSel.includes(m)) { if (fcSel.length === 1) return; fcSel = fcSel.filter(x => x !== m); }
-  else fcSel = [...fcSel, m].sort();
+function fcNorm(e) {
+  const notes = e.notes || '', co = (e.company || '').trim() || 'بدون بند', t = e.type;
+  let a = Number(e.amount) || 0;
+  // التسوية الجزئية بتقلل مبلغ الذمة الأصلي — نرجعه لقيمته وقت التسجيل
+  if (t === 'ذمم اونلاين') for (const m of notes.matchAll(/تسوية جزئية ([٠-٩0-9٬,٫.]+)/g)) a += fcArNum(m[1]);
+  const credit = t === 'طلبيات' && (notes.includes('[فاتورة بضاعة آجلة') || (isOverseasCompany(co) && isOverseasInvoice(e)));
+  const neutral = t === 'خصومات' || credit || notes.includes('[مع الراتب') || notes.includes('[تُصرف مع الراتب');
+  let k = 'other';
+  if (t === 'ايرادات') k = /تسوية/.test(co) ? 'settle' : (/ايداع|إيداع|بداية العهدة|رصيد افتتاحي/.test(co) ? 'deposit' : 'sale');
+  else if (t === 'مصاريف') k = co.includes('رواتب') ? 'sal' : (neutral ? 'bonus' : 'opex');
+  else if (t === 'طلبيات') k = credit ? 'credit' : (isOverseasCompany(co) && isOverseasPayment(e) ? 'claimPay' : 'purch');
+  else if (t === 'ارباح') k = 'own';
+  else if (t === 'اصول ثابتة') k = 'fix';
+  else if (t === 'ذمم اونلاين') k = 'onl';
+  else if (t === 'خصومات') k = 'disc';
+  return { id: e.id, d: e.date.slice(0, 10), t, k, co, inv: (e.invoice || '').trim(), a, notes, u: e.uname || '',
+    x: neutral ? 0 : (t === 'ايرادات' ? a : -a) };
+}
+
+// ── تواريخ ──
+const fcEom = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+function fcAddM(m, n) { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+function fcShiftM(d, n) { const m = fcAddM(d.slice(0, 7), n); return m + '-' + String(Math.min(+d.slice(8, 10), fcEom(m))).padStart(2, '0'); }
+const fcDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+const fcWd = d => new Date(d + 'T00:00:00Z').getUTCDay();
+function fcLbl(m) { const p = m.split('-'); return MONTHS[+p[1] - 1] + ' ' + p[0]; }
+function fcPrev(from, to) {
+  if (from.slice(8) === '01') {
+    const k = (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + (+to.slice(5, 7) - +from.slice(5, 7)) + 1;
+    const full = +to.slice(8) === fcEom(to.slice(0, 7));
+    const m = fcAddM(to.slice(0, 7), -k);
+    return [fcShiftM(from, -k), full ? m + '-' + String(fcEom(m)).padStart(2, '0') : fcShiftM(to, -k)];
+  }
+  const n = fcDays(from, to);
+  return [shiftDateStr(from, -n), shiftDateStr(from, -1)];
+}
+function fcSetPeriod(p, silent) {
+  const today = todayStr(), m = today.slice(0, 7), F = document.getElementById('fcFrom'), T = document.getElementById('fcTo');
+  const lm = fcAddM(m, -1), end = lm + '-' + String(fcEom(lm)).padStart(2, '0');
+  if (p === 'month') { F.value = m + '-01'; T.value = today; }
+  else if (p === 'lastMonth') { F.value = lm + '-01'; T.value = end; }
+  else if (p === 'm3') { F.value = fcAddM(m, -3) + '-01'; T.value = end; }
+  else if (p === 'year') { F.value = m.slice(0, 4) + '-01-01'; T.value = today; }
+  if (!silent) fcRender();
+}
+function fcDatesChanged() { document.getElementById('fcPeriod').value = 'custom'; fcRender(); }
+function fcCmpChanged() {
+  const c = document.getElementById('fcCmp').value === 'custom';
+  document.getElementById('fcCmpDates').style.display = c ? '' : 'none';
+  if (c && !document.getElementById('fcFrom2').value) {
+    const p = fcPrev(document.getElementById('fcFrom').value, document.getElementById('fcTo').value);
+    document.getElementById('fcFrom2').value = p[0]; document.getElementById('fcTo2').value = p[1];
+  }
   fcRender();
 }
-function fcLbl(m) { const p = m.split('-'); return MONTHS[+p[1] - 1] + ' ' + p[0]; }
-
-// القيود التي تُسجل ولا تمس الخزينة (نفس قواعد حفظ القيد)
-function fcIsNeutral(e) {
-  const n = e.notes || '';
-  return e.type === 'خصومات' || n.includes('[مع الراتب') || n.includes('[تُصرف مع الراتب')
-    || n.includes('[فاتورة بضاعة آجلة') || (isOverseasCompany(e.company) && isOverseasInvoice(e));
+function fcSaveGm() {
+  const v = document.getElementById('fcGm').value;
+  try { v ? localStorage.setItem('asafra_fc_gm', v) : localStorage.removeItem('asafra_fc_gm'); } catch (e) {}
+  fcRender();
 }
-function fcDelta(e) {
-  if (fcIsNeutral(e)) return 0;
-  const a = Number(e.amount) || 0;
-  return e.type === 'ايرادات' ? a : -a;
-}
+function fcSetTab(t) { fcTab = t; fcRender(); }
 
-function fcCalc(m, maxDay) {
-  const start = m + '-01', end = m + '-' + String(maxDay || 31).padStart(2, '0');
-  const r = { rev: 0, exp: 0, sal: 0, ord: 0, own: 0, fix: 0, onl: 0, neutral: 0, open: null, close: null,
-    byExp: {}, bySal: {}, byOrd: {} };
-  const add = (o, k, a) => { o[k] = (o[k] || 0) + a; };
-  let fromStart = 0, afterEnd = 0;
-  fcRows.forEach(e => {
-    const d = e.date.slice(0, 10), a = Number(e.amount) || 0, co = (e.company || '').trim() || 'بدون بند';
-    if (d >= start) fromStart += fcDelta(e);
-    if (d > end) afterEnd += fcDelta(e);
-    if (d < start || d > end) return;
-    if (e.type === 'ايرادات') r.rev += a;
-    else if (e.type === 'مصاريف') {
-      if (co.includes('رواتب')) { r.sal += a; add(r.bySal, (e.invoice || '').trim() || 'بدون اسم', a); }
-      else { r.exp += a; add(r.byExp, co, a); }
-    }
-    else if (e.type === 'طلبيات') { r.ord += a; add(r.byOrd, co, a); }
-    else if (e.type === 'ارباح') r.own += a;
-    else if (e.type === 'اصول ثابتة') r.fix += a;
-    else if (e.type === 'ذمم اونلاين') r.onl += a;
-    else return;
-    if (fcIsNeutral(e)) r.neutral += a;
-  });
-  r.totExp = r.exp + r.sal;
-  r.net = r.rev - r.totExp - r.ord - r.own - r.fix - r.onl;
-  if (fcCurBal !== null) { r.open = fcCurBal - fromStart; r.close = fcCurBal - afterEnd; }
+// ── تجميع فترة ──
+function fcAgg(from, to) {
+  const r = { from, to, days: fcDays(from, to), n: 0, sale: 0, settle: 0, deposit: 0, onl: 0, sal: 0, opex: 0, bonus: 0, disc: 0,
+    purch: 0, credit: 0, claimPay: 0, own: 0, fix: 0, other: 0, net: 0, byDay: {}, open: null, close: null,
+    by: { sale: {}, settle: {}, deposit: {}, onl: {}, sal: {}, opex: {}, bonus: {}, disc: {}, buy: {}, claimPay: {}, own: {}, fix: {}, other: {} } };
+  let fromStart = 0, after = 0;
+  for (const e of fcRows) {
+    if (e.d >= from) fromStart += e.x;
+    if (e.d > to) after += e.x;
+    if (e.d < from || e.d > to) continue;
+    r.n++; r[e.k] += e.a; r.net += e.x;
+    if (e.k === 'sale') r.byDay[e.d] = (r.byDay[e.d] || 0) + e.a;
+    const g = e.k === 'purch' || e.k === 'credit' ? 'buy' : e.k;
+    const name = g === 'sal' || g === 'bonus' || g === 'disc' ? (e.inv || 'بدون اسم') : e.co;
+    const o = r.by[g][name] || (r.by[g][name] = { a: 0, c: 0 });
+    o.a += e.a; o.c++;
+  }
+  r.buy = r.purch + r.credit;            // مشتريات الفترة
+  r.supPaid = r.purch + r.claimPay;      // كاش خرج للموردين
+  r.cost = r.sal + r.opex;               // تكلفة التشغيل
+  r.surplus = r.sale - r.buy - r.cost;   // فائض التشغيل على أساس المشتريات
+  r.saleDays = Object.keys(r.byDay).length;
+  r.avg = r.saleDays ? r.sale / r.saleDays : 0;
+  if (fcCurBal !== null) { r.open = fcCurBal - fromStart; r.close = fcCurBal - after; }
   return r;
 }
+// هامش الربح الإجمالي: من ملف المبيعات لو بيغطي الفترة، وإلا من الرقم اللي المدير كتبه
+function fcMargin(from, to, saleDays) {
+  if (saRows) {
+    let s = 0, p = 0; const days = new Set();
+    for (const r of saRows) if (r[1] >= from && r[1] <= to) { s += r[8]; p += r[10]; days.add(r[1]); }
+    if (s > 0 && days.size >= Math.max(1, saleDays * 0.8)) return { v: p / s, src: 'من ملف المبيعات المرفوع' };
+  }
+  const g = parseFloat(document.getElementById('fcGm').value);
+  return g > 0 && g < 100 ? { v: g / 100, src: 'حسب النسبة اللي كتبتها' } : null;
+}
 
+// ── تنسيق ──
+const fcM = v => v === null || v === undefined ? '—' : fmt(Math.round(v)) + ' ج';
+const fcP = (v, d = 1) => v === null || !isFinite(v) ? '—' : (v * 100).toLocaleString('ar-EG', { maximumFractionDigits: d }) + '%';
+const fcCh = (a, b) => b > 0 ? (a - b) / b : null;
+function fcDelta(a, b, good, txt) {
+  const c = fcCh(a, b);
+  if (c === null) return `<span class="fc-d">${b === 0 && a > 0 ? 'جديد في الفترة دي' : 'لا توجد مقارنة'}</span>`;
+  const cls = !good || Math.abs(c) < 0.005 ? '' : (c * good > 0 ? 'fc-up' : 'fc-dn');
+  return `<span class="fc-d ${cls}">${Math.abs(c) < 0.0005 ? '=' : c > 0 ? '▲' : '▼'} ${fcP(Math.abs(c))}${txt || ''}</span>`;
+}
+const fcKpi = (l, v, d, s) => `<div class="fc-kpi"><div class="fc-kpi-l">${l}</div><div class="fc-kpi-v">${v}</div>${d || ''}${s ? `<div class="fc-kpi-s">${s}</div>` : ''}</div>`;
+const fcI = (sev, title, text, act, w) => ({ sev, title, text, act: act || '', w: w || 0 });
+const FC_SEV = { crit: ['🔴', 'محتاج تصرف'], warn: ['⚠️', 'خد بالك'], good: ['✅', 'كويس'], info: ['💡', 'معلومة'] };
+function fcInsHtml(list, title) {
+  const o = { crit: 0, warn: 1, good: 2, info: 3 };
+  const s = [...list].sort((a, b) => o[a.sev] - o[b.sev] || b.w - a.w);
+  return `<div class="fc-box"><div class="fc-h">${title || '🔎 التحليل والملاحظات'}</div>${s.length ? s.map(i =>
+    `<div class="fc-ins ${i.sev}"><span>${FC_SEV[i.sev][0]}</span><div><b>${i.title}</b> <span class="tag">${FC_SEV[i.sev][1]}</span><p>${i.text}</p>${i.act ? `<p class="act">👈 ${i.act}</p>` : ''}</div></div>`).join('')
+    : '<p class="fc-note">مفيش ملاحظات مهمة في الفترة دي، أو البيانات لسه مش كفاية للمقارنة.</p>'}</div>`;
+}
+const fcSorted = o => Object.entries(o).sort((a, b) => b[1].a - a[1].a);
+
+// ── السياق المشترك لكل التبويبات ──
+function fcBuild(from, to) {
+  const mode = document.getElementById('fcCmp').value;
+  let c = mode === 'yoy' ? [fcShiftM(from, -12), fcShiftM(to, -12)] : fcPrev(from, to);
+  if (mode === 'yoy' && +to.slice(8) === fcEom(to.slice(0, 7))) { const m = fcAddM(to.slice(0, 7), -12); c[1] = m + '-' + fcEom(m); }
+  if (mode === 'custom') {
+    const a = document.getElementById('fcFrom2').value, b = document.getElementById('fcTo2').value;
+    if (a && b && a <= b) c = [a, b];
+  }
+  const A = fcAgg(from, to), B = fcAgg(c[0], c[1]);
+  // خط الأساس: متوسط آخر 3 فترات مماثلة قبل الفترة المختارة
+  const hist = []; let p = [from, to];
+  for (let i = 0; i < 3; i++) { p = fcPrev(p[0], p[1]); if (p[0] < fcFirst) break; hist.push(fcAgg(p[0], p[1])); }
+  const today = todayStr();
+  return { A, B, hist, hasB: B.n > 0 && c[0] >= fcFirst, partB: B.n > 0 && c[0] < fcFirst, today,
+    live: from <= today && to >= today, gm: fcMargin(from, to, A.saleDays) };
+}
+// آخر 3 شهور كاملة قبل الشهر الحالي
+function fcFullMonths(n) {
+  const out = []; let m = fcAddM(todayStr().slice(0, 7), -1);
+  while (out.length < n && m + '-01' >= fcFirst) { out.push(fcAgg(m + '-01', m + '-' + fcEom(m))); m = fcAddM(m, -1); }
+  return out;
+}
+
+// ═════════ محرك الملاحظات ═════════
+function fcInsSales(X) {
+  const { A, B, hasB, today } = X, L = [];
+  if (!A.sale) return [fcI('warn', 'مفيش مبيعات مسجلة في الفترة دي', 'مفيش قيود إيرادات شيفتات، فالتحليل مش هيكون له معنى.')];
+  const ch = hasB ? fcCh(A.avg, B.avg) : null;
+  if (ch !== null) {
+    const diff = (A.avg - B.avg) * A.saleDays;
+    const shifts = [...new Set([...Object.keys(A.by.sale), ...Object.keys(B.by.sale)])].map(k =>
+      [k, ((A.by.sale[k] || {}).a || 0) / A.saleDays - ((B.by.sale[k] || {}).a || 0) / (B.saleDays || 1)]).sort((a, b) => ch < 0 ? a[1] - b[1] : b[1] - a[1]);
+    const top = shifts[0], cause = top && top[1] * ch > 0 ? ` أكبر سبب هو <b>${esc(top[0])}</b> بفرق ${fcM(Math.abs(top[1]))} في اليوم.` : '';
+    if (Math.abs(ch) < 0.03) L.push(fcI('info', 'المبيعات اليومية ثابتة تقريباً', `متوسط اليوم ${fcM(A.avg)} مقابل ${fcM(B.avg)}.${cause}`));
+    else L.push(fcI(ch < 0 ? (ch < -0.1 ? 'crit' : 'warn') : 'good', `متوسط مبيعات اليوم ${ch < 0 ? 'نزل' : 'زاد'} ${fcP(Math.abs(ch))}`,
+      `${fcM(A.avg)} في اليوم مقابل ${fcM(B.avg)} — ده يساوي ${fcM(Math.abs(diff))} ${ch < 0 ? 'أقل' : 'أكتر'} على ${fmt(A.saleDays)} يوم بيع.${cause}`,
+      ch < 0 ? 'راجع نواقص الأصناف والعمالة في الشيفت ده الأول، وبعدها قارن عدد الفواتير ومتوسط الفاتورة من برنامج الصيدلية.' : 'اعرف إيه اللي اتغير في الشيفت ده وكرره في الباقي.', Math.abs(diff)));
+  }
+  // أيام الأسبوع — آخر 8 أسابيع عشان العينة تكون كفاية
+  const wTo = A.to < today ? A.to : shiftDateStr(today, -1), w = fcWeekdays(shiftDateStr(wTo, -55), wTo).filter(x => x.n >= 4);
+  if (w.length === 7) {
+    const s = [...w].sort((a, b) => a.avg - b.avg), lo = s[0], hi = s[6], mean = w.reduce((t, x) => t + x.avg, 0) / 7, gap = 1 - lo.avg / mean;
+    if (gap > 0.08) L.push(fcI('info', `${FC_WD[lo.i]} أضعف يوم و${FC_WD[hi.i]} أقوى يوم`,
+      `في آخر 8 أسابيع، متوسط ${FC_WD[lo.i]} ${fcM(lo.avg)} (أقل ${fcP(gap)} من المتوسط) و${FC_WD[hi.i]} ${fcM(hi.avg)}. لو ${FC_WD[lo.i]} وصل للمتوسط، الزيادة حوالي ${fcM((mean - lo.avg) * 4.3)} في الشهر.`,
+      `جرب عرض أو تواصل مع عملاء الأمراض المزمنة يوم ${FC_WD[lo.i]}، وركز العمالة والطلبيات قبل ${FC_WD[hi.i]}.`, (mean - lo.avg) * 4.3));
+  }
+  if (X.live) {
+    const y = shiftDateStr(today, -1), l7 = fcAgg(shiftDateStr(y, -6), y), p7 = fcAgg(shiftDateStr(y, -13), shiftDateStr(y, -7));
+    const c7 = l7.saleDays >= 6 && p7.saleDays >= 6 ? fcCh(l7.avg, p7.avg) : null;
+    if (c7 !== null && Math.abs(c7) >= 0.07) L.push(fcI(c7 < 0 ? 'warn' : 'good', `آخر 7 أيام ${c7 < 0 ? 'أقل' : 'أعلى'} من الأسبوع اللي قبلهم بـ ${fcP(Math.abs(c7))}`,
+      `المتوسط اليومي ${fcM(l7.avg)} مقابل ${fcM(p7.avg)}.`, c7 < 0 ? 'تابعها يومياً الأسبوع ده قبل ما الفرق يكبر على الشهر.' : '', Math.abs(l7.sale - p7.sale)));
+    const F = fcForecast();
+    if (salesMonthlyTarget > 0 && F) {
+      const r = F.sales / salesMonthlyTarget;
+      L.push(fcI(r >= 1 ? 'good' : r >= 0.93 ? 'warn' : 'crit', `المتوقع تقفل الشهر على ${fcP(r, 0)} من الهدف`,
+        `بالمعدل الحالي المبيعات هتوصل حوالي ${fcM(F.sales)}، والهدف ${fcM(salesMonthlyTarget)}.`,
+        r < 1 && F.left > 0 ? `محتاج ${fcM((salesMonthlyTarget - F.done) / F.left)} في اليوم في الـ ${fmt(F.left)} يوم الباقيين.` : '', Math.abs(F.sales - salesMonthlyTarget)));
+    }
+  }
+  const os = A.onl / A.sale, ob = B.sale ? B.onl / B.sale : 0;
+  if (A.onl > 0) L.push(fcI('info', `${fcP(os)} من المبيعات اتدفعت أونلاين`, `${fcM(A.onl)} بين محفظة وانستا وفيزا${hasB ? `، مقابل ${fcP(ob)} في فترة المقارنة` : ''}. دي فلوس مش بتدخل العهدة غير بعد التسوية.`, '', 0));
+  return L;
+}
+function fcWeekdays(from, to) {
+  const w = FC_WD.map((_, i) => ({ i, s: 0, n: 0 })), A = fcAgg(from, to);
+  Object.entries(A.byDay).forEach(([d, v]) => { const x = w[fcWd(d)]; x.s += v; x.n++; });
+  w.forEach(x => x.avg = x.n ? x.s / x.n : 0);
+  return w;
+}
+
+function fcItemMoves(X, g) {
+  const { A, B, hist } = X;
+  return [...new Set([...Object.keys(A.by[g]), ...Object.keys(B.by[g])])].map(k => {
+    const a = (A.by[g][k] || {}).a || 0, b = (B.by[g][k] || {}).a || 0;
+    const h = hist.length >= 2 ? hist.reduce((s, x) => s + ((x.by[g][k] || {}).a || 0), 0) / hist.length : null;
+    return { k, a, b, h, c: (A.by[g][k] || {}).c || 0, bc: (B.by[g][k] || {}).c || 0, diff: a - b };
+  }).sort((x, y) => y.a - x.a);
+}
+function fcInsExp(X) {
+  const { A, B, hasB } = X, L = [];
+  if (!A.cost) return L;
+  const ra = A.sale ? A.cost / A.sale : null, rb = B.sale ? B.cost / B.sale : null;
+  if (ra !== null && hasB && rb !== null) {
+    const pp = ra - rb, up = pp > 0.005, down = pp < -0.005;
+    L.push(fcI(up ? (pp > 0.02 ? 'crit' : 'warn') : down ? 'good' : 'info', `تكلفة التشغيل بتاخد ${fcP(ra)} من المبيعات`,
+      `يعني من كل 100 جنيه مبيعات، ${fmt(Math.round(ra * 1000) / 10)} ج مصاريف ورواتب، مقابل ${fmt(Math.round(rb * 1000) / 10)} ج في فترة المقارنة.${up ? ` الفرق يساوي ${fcM(pp * A.sale)}.` : ''}`,
+      up ? (A.cost > B.cost ? 'ابدأ بالبنود اللي زادت تحت.' : 'المصاريف نفسها مازادتش، المشكلة في نزول المبيعات.') : '', Math.abs(pp) * A.sale));
+  }
+  const mv = fcItemMoves(X, 'opex');
+  if (hasB) {
+    mv.filter(x => x.b > 0 && x.diff > 0 && x.diff / x.b >= 0.1 && x.diff >= A.cost * 0.01).sort((a, b) => b.diff - a.diff).slice(0, 3).forEach(x =>
+      L.push(fcI(x.diff >= A.cost * 0.05 ? 'crit' : 'warn', `${esc(x.k)} زاد ${fcM(x.diff)}`,
+        `${fcM(x.a)} (${fmt(x.c)} قيد) مقابل ${fcM(x.b)} (${fmt(x.bc)} قيد)${x.h !== null ? `، ومتوسط الفترات اللي فاتت ${fcM(x.h)}` : ''}. ${x.c > x.bc ? 'عدد المرات زاد.' : x.c < x.bc ? 'عدد المرات قل لكن قيمة المرة زادت.' : 'نفس عدد المرات بقيمة أعلى.'}`,
+        'اضغط على البند في الجدول وراجع القيود واحد واحد.', x.diff)));
+    const nw = mv.filter(x => !x.b && x.a >= A.cost * 0.02);
+    if (nw.length) L.push(fcI('info', `بنود ماكانتش موجودة في فترة المقارنة: ${fcM(nw.reduce((s, x) => s + x.a, 0))}`, nw.slice(0, 5).map(x => `${esc(x.k)} (${fcM(x.a)})`).join('، ') + '.', 'حدد هي مرة واحدة ولا هتتكرر كل شهر عشان تحسبها في الميزانية.', 0));
+  }
+  const over = mv.filter(x => x.h !== null && x.h > 0 && x.a > x.h * 1.1), save = over.reduce((s, x) => s + x.a - x.h, 0);
+  if (save >= A.cost * 0.02) L.push(fcI('warn', `${fcM(save)} فوق المعدل المعتاد`, `ده مجموع اللي اتصرف زيادة عن متوسط الفترات المماثلة في: ${over.sort((a, b) => (b.a - b.h) - (a.a - a.h)).slice(0, 4).map(x => esc(x.k)).join('، ')}.`, 'حط سقف شهري للبنود دي على متوسطها، وأي زيادة تكون بموافقتك.', save));
+  const small = mv.filter(x => x.c >= 8 && x.a / x.c < 300);
+  if (small.length) { const t = small.reduce((s, x) => s + x.a, 0); if (t >= A.opex * 0.05) L.push(fcI('info', `مصاريف صغيرة متكررة بإجمالي ${fcM(t)}`, small.slice(0, 5).map(x => `${esc(x.k)}: ${fmt(x.c)} مرة بمتوسط ${fcM(x.a / x.c)}`).join('، ') + '.', 'شراء الكمية مرة واحدة أو عهدة أسبوعية ثابتة بيقللها ويسهل مراجعتها.', t)); }
+  if (A.sal && A.sale) L.push(fcI('info', `الرواتب ${fcP(A.sal / A.sale)} من المبيعات`, `${fcM(A.sal)}${hasB ? ` مقابل ${fcM(B.sal)} في فترة المقارنة` : ''}. الراتب بيتحسب بتاريخ القيد، فالمقارنة الأدق بين شهور كاملة.`));
+  if (A.bonus) L.push(fcI('info', `مكافآت مؤجلة مع الراتب: ${fcM(A.bonus)}`, 'ماتحسبتش في المصاريف هنا عشان ماتتكررش مع قيد الراتب لما تتصرف.'));
+  return L;
+}
+
+function fcInsSup(X) {
+  const { A, B, hasB } = X, L = [];
+  if (!A.buy) return L;
+  const ra = A.sale ? A.buy / A.sale : null, rb = B.sale ? B.buy / B.sale : null;
+  const cb = hasB ? fcCh(A.buy, B.buy) : null, cs = hasB ? fcCh(A.sale, B.sale) : null;
+  if (cb !== null && cs !== null) {
+    if (cb - cs > 0.05) L.push(fcI(cb - cs > 0.15 ? 'crit' : 'warn', 'المشتريات بتزيد أسرع من المبيعات',
+      `المشتريات ${cb >= 0 ? 'زادت' : 'نزلت'} ${fcP(Math.abs(cb))} والمبيعات ${cs >= 0 ? 'زادت' : 'نزلت'} ${fcP(Math.abs(cs))}. بنفس نسبة الشراء القديمة كنت هتشتري بأقل ${fcM(A.buy - A.sale * rb)}. ده غالباً بضاعة زيادة على الرف أو تخزين قبل زيادة أسعار.`,
+      'راجع الأصناف الراكدة قبل الطلبية الجاية، ووقف شراء أي صنف عندك منه أكتر من احتياج شهر.', A.buy - A.sale * rb));
+    else if (cs - cb > 0.1) L.push(fcI('info', 'بتبيع أكتر ما بتشتري مقارنة بالفترة اللي قبلها', `المشتريات ${fcP(ra)} من المبيعات مقابل ${fcP(rb)}. ده بيحسن الكاش، لكن لو استمر المخزون هيقل.`, 'اتأكد إن النواقص مابتزيدش.', 0));
+    else L.push(fcI('good', 'المشتريات ماشية مع المبيعات', `المشتريات ${fcP(ra)} من المبيعات مقابل ${fcP(rb)}.`));
+  } else if (ra !== null) L.push(fcI('info', `المشتريات ${fcP(ra)} من المبيعات`, `اشتريت بـ ${fcM(A.buy)} وبعت بـ ${fcM(A.sale)}.`));
+  if (X.gm && ra !== null && ra > 1 - X.gm.v + 0.03) L.push(fcI('warn', 'المشتريات أعلى من تكلفة اللي اتباع',
+    `بهامش ${fcP(X.gm.v)} تكلفة البضاعة المباعة حوالي ${fcM(A.sale * (1 - X.gm.v))}، وانت اشتريت بـ ${fcM(A.buy)}. الفرق ${fcM(A.buy - A.sale * (1 - X.gm.v))} دخل المخزون.`, 'خلي ميزانية الشراء الأسبوعية على قد تكلفة مبيعات الأسبوع اللي قبله.', A.buy - A.sale * (1 - X.gm.v)));
+  const s = fcSorted(A.by.buy);
+  if (s.length >= 3) {
+    const sh = s[0][1].a / A.buy, t3 = (s[0][1].a + s[1][1].a + s[2][1].a) / A.buy;
+    L.push(fcI(sh > 0.4 ? 'warn' : 'info', `${esc(s[0][0])} بياخد ${fcP(sh)} من المشتريات`, `وأكبر 3 موردين ${fcP(t3)} من إجمالي ${fmt(s.length)} مورد.`,
+      sh > 0.25 ? 'حجمك معاه يسمح تطلب خصم إضافي أو مهلة سداد أطول.' : '', 0));
+  }
+  const tiny = s.filter(([, o]) => o.c >= 4 && o.a / o.c < (A.buy / s.reduce((t, x) => t + x[1].c, 0)) * 0.35);
+  if (tiny.length) L.push(fcI('info', `${fmt(tiny.length)} مورد بطلبيات كتير وصغيرة`, tiny.slice(0, 4).map(([k, o]) => `${esc(k)}: ${fmt(o.c)} طلبية بمتوسط ${fcM(o.a / o.c)}`).join('، ') + '.', 'جمع طلبياتهم مرة أو مرتين في الأسبوع عشان تاخد خصم أحسن.', 0));
+  if (hasB) fcItemMoves(X, 'buy').filter(x => x.b > 0 && x.diff / x.b > 0.3 && x.diff > A.buy * 0.04).sort((a, b) => b.diff - a.diff).slice(0, 2).forEach(x =>
+    L.push(fcI('warn', `مشتريات ${esc(x.k)} زادت ${fcM(x.diff)}`, `${fcM(x.a)} في ${fmt(x.c)} طلبية مقابل ${fcM(x.b)} في ${fmt(x.bc)}.`, 'اتأكد إن الزيادة مقابلها بيع فعلي مش تحميل بضاعة.', x.diff)));
+  if (A.credit) L.push(fcI('info', `بضاعة آجلة من أوفر سيز: ${fcM(A.credit)}`, `اتسجل سداد بـ ${fcM(A.claimPay)} في نفس الفترة. البضاعة محسوبة هنا كمشتريات، والسداد محسوب في الكاش فلو بس.`, A.credit > A.claimPay ? 'جهز مبلغ السداد قبل ميعاد المطالبة.' : '', 0));
+  return L;
+}
+
+// توقع آخر الشهر الحالي
+function fcForecast() {
+  const today = todayStr(), m = today.slice(0, 7), dim = fcEom(m), y = shiftDateStr(today, -1), from = shiftDateStr(y, -27);
+  const full = fcFullMonths(3), W = fcAgg(from, y);
+  if (W.saleDays < 14 || from < fcFirst) return null;
+  const cur = fcAgg(m + '-01', today), wd = fcWeekdays(shiftDateStr(y, -55), y);
+  let sales = cur.sale; const left = dim - +today.slice(8);
+  for (let i = 1; i <= left; i++) sales += wd[fcWd(shiftDateStr(today, i))].avg || W.avg;
+  const monthly = {};
+  if (full.length === 3) Object.keys(full[0].by.opex).forEach(k => {
+    const o = full.map(f => f.by.opex[k]);
+    if (o.every(x => x && x.c <= 2)) monthly[k] = o.reduce((s, x) => s + x.a, 0) / 3;
+  });
+  const due = Object.entries(monthly).filter(([k]) => !cur.by.opex[k]).map(([k, a]) => ({ k, a }));
+  if (full.length === 3) { const s = full.reduce((t, f) => t + f.sal, 0) / 3 - cur.sal; if (s > 1) due.push({ k: 'باقي رواتب الشهر', a: s }); }
+  let flow = 0;
+  for (const e of fcRows) if (e.d >= from && e.d <= y && (['sale', 'settle', 'onl', 'purch', 'claimPay'].includes(e.k) || (e.k === 'opex' && !(e.co in monthly)))) flow += e.x;
+  const dueT = due.reduce((s, x) => s + x.a, 0);
+  return { sales, done: cur.sale, left, due, dueT, daily: flow / 28, close: fcCurBal === null ? null : fcCurBal + flow / 28 * left - dueT };
+}
+function fcDailyBal(from, to) {
+  if (fcCurBal === null) return [];
+  const by = {}; let after = 0;
+  for (const e of fcRows) { if (e.d > to) after += e.x; else if (e.d >= from) by[e.d] = (by[e.d] || 0) + e.x; }
+  const out = []; let b = fcCurBal - after;
+  for (let d = to; d >= from; d = shiftDateStr(d, -1)) { out.unshift([d, b]); b -= by[d] || 0; }
+  return out;
+}
+function fcInsCash(X) {
+  const { A, live, today } = X, L = [];
+  const op = A.sale - A.onl + A.settle - A.supPaid - A.cost;
+  L.push(fcI(op < 0 ? 'crit' : 'good', op < 0 ? `التشغيل سحب ${fcM(-op)} من الخزينة` : `التشغيل دخل ${fcM(op)} كاش`,
+    `المحصل من المبيعات والتسويات ${fcM(A.sale - A.onl + A.settle)}، واتدفع للموردين ${fcM(A.supPaid)} وللمصاريف والرواتب ${fcM(A.cost)}.`,
+    op < 0 ? 'قبل أي سحب أو شراء كبير، رجع المدفوع للموردين لحدود المحصل الفعلي.' : '', Math.abs(op)));
+  if (A.own > 0) {
+    const bad = A.own > Math.max(0, op);
+    L.push(fcI(bad ? 'crit' : 'info', bad ? `المسحوبات أكبر من الكاش اللي التشغيل جابه` : `المسحوبات ${fcP(A.own / op)} من كاش التشغيل`,
+      `سحب الملاك ${fcM(A.own)} والتشغيل جاب ${fcM(op)}.`, bad ? `عشان رصيد الخزينة ماينزلش، المسحوبات في فترة زي دي لازم ماتزيدش عن ${fcM(Math.max(0, op))}.` : '', A.own - op));
+  }
+  if (A.close !== null) {
+    const out = (A.supPaid + A.cost) / A.days, run = out > 0 ? A.close / out : null;
+    if (run !== null) L.push(fcI(run < 3 ? 'crit' : run < 7 ? 'warn' : 'info', `الرصيد يغطي ${fmt(Math.max(0, Math.round(run * 10) / 10))} يوم مصروفات`,
+      `رصيد آخر الفترة ${fcM(A.close)}، ومتوسط اللي بيخرج في اليوم ${fcM(out)} بين موردين ومصاريف ورواتب.`, run < 7 ? `حاول تسيب حد أدنى ${fcM(out * 7)} (أسبوع مصروفات) كاحتياطي.` : '', out));
+    const db = fcDailyBal(A.from, A.to < today ? A.to : today);
+    if (db.length) { const lo = db.reduce((m, x) => x[1] < m[1] ? x : m); if (lo[1] < 0) L.push(fcI('crit', 'رصيد الخزينة المحسوب نزل تحت الصفر', `أقل نقطة ${fcM(lo[1])} يوم ${fd(lo[0])}. الخزينة الفعلية مابتنزلش تحت الصفر، فغالباً فيه إيراد ماتسجلش أو قيد بتاريخ غلط.`, 'راجع قيود الأيام اللي حوالين التاريخ ده.', Math.abs(lo[1]))); else L.push(fcI('info', `أقل رصيد في الفترة ${fcM(lo[1])}`, `كان يوم ${fd(lo[0])}.`)); }
+  }
+  const pend = fcRows.filter(e => e.k === 'onl' && !e.inv.startsWith('settled:'));
+  if (pend.length) {
+    const t = pend.reduce((s, e) => s + e.a - fcPartial(e), 0), old = pend.filter(e => e.d < shiftDateStr(today, -7)), ot = old.reduce((s, e) => s + e.a - fcPartial(e), 0);
+    L.push(fcI(old.length ? 'warn' : 'info', `${fcM(t)} أونلاين لسه ماتسوتش (لحد النهارده)`, `${fmt(pend.length)} حركة${old.length ? `، منها ${fcM(ot)} عدى عليها أكتر من أسبوع` : ''}.`, old.length ? 'سوي القديم الأول. دي فلوسك وواقفة بره العهدة.' : '', ot));
+  }
+  if (live) {
+    const F = fcForecast();
+    if (F) {
+      if (F.close !== null) L.push(fcI(F.close < 0 ? 'crit' : 'info', `المتوقع آخر الشهر: رصيد حوالي ${fcM(F.close)}`,
+        `تقدير: الرصيد الحالي ${fcM(fcCurBal)} ${F.daily >= 0 ? 'زائد' : 'ناقص'} ${fcM(Math.abs(F.daily))} صافي يومي (متوسط آخر 28 يوم) على ${fmt(F.left)} يوم، ناقص ${fcM(F.dueT)} التزامات. من غير سحب أرباح أو شراء أصول.`, F.close < 0 ? 'أجل الطلبيات الكبيرة أو اتفق على آجل قبل ميعاد الرواتب والإيجار.' : '', Math.abs(F.close)));
+      if (F.due.length) L.push(fcI('warn', `التزامات متوقعة ولسه ماتسجلتش الشهر ده: ${fcM(F.dueT)}`, F.due.sort((a, b) => b.a - a.a).map(x => `${esc(x.k)} (${fcM(x.a)})`).join('، ') + '. التقدير من متوسط آخر 3 شهور كاملة.', 'احجز المبلغ ده من الرصيد من دلوقتي.', F.dueT));
+    }
+  }
+  return L;
+}
+function fcPartial(e) { let s = 0; for (const m of e.notes.matchAll(/تسوية جزئية ([٠-٩0-9٬,٫.]+)/g)) s += fcArNum(m[1]); return s; }
+
+function fcInsProfit(X) {
+  const { A, gm } = X, L = [];
+  if (!gm || !A.sale) return L;
+  const be = A.cost / gm.v, gp = A.sale * gm.v, np = gp - A.cost, F = X.live ? fcForecast() : null, due = F ? F.dueT : 0;
+  L.push(fcI(np < 0 ? 'crit' : due > 0 ? 'warn' : 'good', np < 0 ? `خسارة تقديرية ${fcM(-np)}` : `صافي ربح تقديري ${fcM(np)} (${fcP(np / A.sale)} من المبيعات)`,
+    `هامش ${fcP(gm.v)} ${gm.src}: مجمل ربح ${fcM(gp)} ناقص تكلفة تشغيل ${fcM(A.cost)}. نقطة التعادل ${fcM(be)} مبيعات، يعني ${fcM(be / (A.saleDays || 1))} في اليوم.${due > 0 ? ` <b>الرقم ده قبل التزامات متوقعة ${fcM(due)} لسه ماتسجلتش الشهر ده (رواتب وبنود شهرية)</b>، فماتعتبرهوش ربح نهائي.` : ''}`,
+    np < 0 ? 'يا المبيعات توصل لنقطة التعادل يا تكلفة التشغيل تقل بنفس الفرق.' : `كل 1% زيادة في الهامش بتساوي ${fcM(A.sale * 0.01)} ربح في الفترة.`, Math.abs(np)));
+  return L;
+}
+function fcInsData(X) {
+  const { A, today } = X, L = [], seen = {}, rows = fcRows.filter(e => e.d >= A.from && e.d <= A.to);
+  rows.forEach(e => { if (e.k === 'sale' || e.k === 'settle') return; const k = [e.d, e.t, e.co, e.inv, e.a].join('|'); (seen[k] = seen[k] || []).push(e); });
+  const dup = Object.values(seen).filter(x => x.length > 1 && x[0].a >= 50 && (x[0].inv || x[0].a >= 500));
+  if (dup.length) L.push(fcI('warn', `${fmt(dup.length)} احتمال تسجيل مكرر`, dup.slice(0, 5).map(x => `${esc(x[0].co)} ${fcM(x[0].a)} يوم ${fd(x[0].d)} (${fmt(x.length)} مرات)`).join('، ') + '.', 'راجعهم من "كل الحركات". ممكن يكونوا حركتين فعلاً.', dup.reduce((s, x) => s + x[0].a * (x.length - 1), 0)));
+  const last = A.to < today ? A.to : shiftDateStr(today, -1), miss = [];
+  for (let d = A.from < fcFirst ? fcFirst : A.from; d <= last; d = shiftDateStr(d, 1)) if (!A.byDay[d]) miss.push(d);
+  if (miss.length) L.push(fcI('warn', `${fmt(miss.length)} يوم من غير مبيعات مسجلة`, miss.slice(0, 8).map(fd).join('، ') + (miss.length > 8 ? ' وغيرهم' : '') + '.', 'لو الصيدلية كانت شغالة، سجل إيراد الشيفتات بتاريخها عشان المتوسطات تطلع صح.'));
+  const hist = {}; fcRows.forEach(e => { if (e.k === 'opex' && e.d < A.from) (hist[e.co] = hist[e.co] || []).push(e.a); });
+  const odd = rows.filter(e => { if (e.k !== 'opex' || e.a < 300) return false; const h = hist[e.co]; if (!h || h.length < 5) return false; const s = [...h].sort((a, b) => a - b); return e.a > 4 * s[Math.floor(s.length / 2)]; });
+  if (odd.length) L.push(fcI('warn', `${fmt(odd.length)} مصروف قيمته أعلى بكتير من المعتاد`, odd.sort((a, b) => b.a - a.a).slice(0, 4).map(e => `${esc(e.co)} ${fcM(e.a)} يوم ${fd(e.d)}`).join('، ') + '.', 'اتأكد إن مفيش صفر زيادة، وإن فيه فاتورة.', odd.reduce((s, e) => s + e.a, 0)));
+  const ns = (A.by.sal['بدون اسم'] || {}).c; if (ns) L.push(fcI('info', `${fmt(ns)} قيد رواتب من غير اسم موظف`, `بإجمالي ${fcM(A.by.sal['بدون اسم'].a)}.`));
+  const fut = fcRows.filter(e => e.d > today); if (fut.length) L.push(fcI('warn', `${fmt(fut.length)} قيد بتاريخ في المستقبل`, 'بيأثر على رصيد آخر الشهر.', 'صحح تاريخهم.'));
+  return L;
+}
+
+// ═════════ الرسومات ═════════
+function fcColors() {
+  const dark = document.body.classList.contains('dark-mode');
+  return dark ? { cur: '#3987e5', cmp: '#64748b', c2: '#199e70', c3: '#c98500', neg: '#e66767', ink: '#cbd5e1', grid: 'rgba(255,255,255,.08)' }
+    : { cur: '#2a78d6', cmp: '#a3b1c2', c2: '#1baf7a', c3: '#eda100', neg: '#d03b3b', ink: '#2b405a', grid: 'rgba(12,35,56,.08)' };
+}
+function fcDraw(id, type, labels, datasets, o = {}) {
+  const el = document.getElementById(id); if (!el || typeof Chart === 'undefined') return;
+  const C = fcColors(), val = o.fmt || fcM, font = { family: 'Tajawal', size: 11 };
+  const vAxis = { grid: { color: C.grid }, beginAtZero: o.zero !== false, ticks: { color: C.ink, font, maxTicksLimit: 6, callback: v => o.fmt ? o.fmt(v) : fmt(v) } };
+  const cAxis = { grid: { display: false }, ticks: { color: C.ink, font, autoSkip: !o.h && !o.all, maxRotation: o.all ? 60 : 0 } };
+  fcCharts.push(new Chart(el, { type, data: { labels, datasets }, options: {
+    responsive: true, maintainAspectRatio: false, layout: { padding: { left: 16 } }, indexAxis: o.h ? 'y' : 'x', interaction: { mode: 'index', axis: o.h ? 'y' : 'x', intersect: false },
+    plugins: { legend: { display: datasets.length > 1, rtl: true, labels: { color: C.ink, font, boxWidth: 12 } },
+      tooltip: { rtl: true, titleFont: font, bodyFont: font, callbacks: { title: i => o.titles ? o.titles[i[0].dataIndex] : i[0].label,
+        label: c => { const v = Array.isArray(c.raw) ? c.raw[1] - c.raw[0] : c.raw; return (c.dataset.label ? c.dataset.label + ': ' : '') + (o.tip ? o.tip[c.dataIndex] : val(v)); } } } },
+    scales: o.h ? { x: { ...vAxis, reverse: true }, y: { ...cAxis, position: 'right' } } : { x: { ...cAxis, reverse: true }, y: { ...vAxis, position: 'right' } },
+    onClick: o.click ? (ev, els) => { if (els.length) o.click(els[0].index); } : undefined } }));
+}
+const fcBarDs = (label, data, color) => ({ label, data, backgroundColor: color, borderRadius: 4, maxBarThickness: 26 });
+const fcLineDs = (label, data, color, dash) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0, borderDash: dash ? [5, 4] : [], spanGaps: true });
+const fcChBox = (id, title, h) => `<div class="fc-box"><div class="fc-h">${title}</div><div class="fc-ch"${h ? ` style="height:${h}px"` : ''}><canvas id="${id}"></canvas></div></div>`;
+
+// ── تفاصيل بند بالضغط ──
+function fcReg(g, name) { fcDrills.push([g, name]); return fcDrills.length - 1; }
+function fcDrill(i) {
+  const [g, name] = fcDrills[i], { A } = fcCtx, box = document.getElementById('fcDrillBox');
+  const emp = ['sal', 'bonus', 'disc'].includes(g);
+  const rows = fcRows.filter(e => e.d >= A.from && e.d <= A.to && (g === 'buy' ? e.k === 'purch' || e.k === 'credit' : e.k === g) && (emp ? (e.inv || 'بدون اسم') : e.co) === name).sort((a, b) => a.d < b.d ? 1 : -1);
+  box.innerHTML = `<div class="fc-box"><div class="fc-h">🔍 ${esc(name)} — ${fmt(rows.length)} قيد بإجمالي ${fcM(rows.reduce((s, e) => s + e.a, 0))}
+    <button class="btn btn-sm btn-gray" style="margin-right:8px;" onclick="document.getElementById('fcDrillBox').innerHTML=''">إغلاق</button></div>
+    <div class="fc-wrap" style="max-height:380px;overflow:auto;"><table class="fc-tbl"><thead><tr><th>التاريخ</th><th>المبلغ</th><th>${emp ? 'الموظف' : 'الفاتورة'}</th><th>ملاحظات</th><th>سجلها</th></tr></thead><tbody>${rows.slice(0, 300).map(e =>
+      `<tr><td>${fd(e.d)}</td><td>${fcM(e.a)}</td><td>${esc(e.inv || '—')}</td><td style="white-space:normal;min-width:180px;">${esc(e.notes || '—')}</td><td>${esc(e.u || '—')}</td></tr>`).join('')}</tbody></table></div>
+    ${rows.length > 300 ? '<p class="fc-note">معروض أحدث 300 قيد بس.</p>' : ''}</div>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function fcItemsTable(X, g, good, head) {
+  const tot = X.A[g] || 0, mv = fcItemMoves(X, g);
+  if (!mv.length) return '<p class="fc-note">مفيش بيانات في الفترة دي.</p>';
+  return `<div class="fc-wrap" style="max-height:460px;overflow:auto;"><table class="fc-tbl"><thead><tr><th>${head}</th><th>الفترة</th><th>النسبة</th><th>عدد القيود</th><th>متوسط القيد</th><th>فترة المقارنة</th><th>الفرق</th></tr></thead><tbody>${mv.map(x =>
+    `<tr class="fc-click" onclick="fcDrill(${fcReg(g, x.k)})"><td>${esc(x.k)}</td><td>${fcM(x.a)}</td><td>${tot ? fcP(x.a / tot) : '—'}</td><td>${fmt(x.c)}</td><td>${x.c ? fcM(x.a / x.c) : '—'}</td><td>${X.hasB ? fcM(x.b) : '—'}</td><td>${X.hasB ? fcM(x.diff) + fcDelta(x.a, x.b, good) : '—'}</td></tr>`).join('')}</tbody></table></div><p class="fc-note">اضغط على أي صف تشوف قيوده.</p>`;
+}
+
+// ═════════ العرض ═════════
 function fcRender() {
   const body = document.getElementById('fcBody');
   if (!body || !fcRows) return;
-  const all = fcMonthList();
-  if (fcChart) { fcChart.destroy(); fcChart = null; }
-  if (fcBalChart) { fcBalChart.destroy(); fcBalChart = null; }
-  if (!all.length) { body.innerHTML = '<p style="color:var(--text3);padding:16px;text-align:center;">لا توجد قيود للمقارنة</p>'; return; }
-  if (!fcSel || !fcSel.length) fcSel = all.slice(-6);
+  fcCharts.forEach(c => { try { c.destroy(); } catch (e) {} }); fcCharts = []; fcDrills = [];
+  document.getElementById('fcDrillBox').innerHTML = '';
+  document.getElementById('fcTabs').innerHTML = FC_TABS.map(([k, l]) => `<button class="fc-tab ${k === fcTab ? 'on' : ''}" onclick="fcSetTab('${k}')">${l}</button>`).join('');
+  const from = document.getElementById('fcFrom').value, to = document.getElementById('fcTo').value;
+  if (!fcRows.length) { body.innerHTML = '<p class="fc-note">لا توجد قيود للتحليل.</p>'; return; }
+  if (!from || !to || from > to) { body.innerHTML = '<p class="fc-note">⚠️ اختار فترة صحيحة: تاريخ البداية قبل النهاية.</p>'; return; }
+  const X = fcCtx = fcBuild(from, to);
+  document.getElementById('fcRangeLbl').innerHTML = `📅 ${fd(from)} ← ${fd(to)} (${fmt(X.A.days)} يوم) مقابل ${fd(X.B.from)} ← ${fd(X.B.to)} (${fmt(X.B.days)} يوم)`
+    + (X.hasB ? '' : ` — <b>${X.partB ? 'فترة المقارنة تسجيلها ناقص، أول قيد عندك ' + fd(fcFirst) : 'مفيش بيانات في فترة المقارنة'}، فالنسب مش معروضة</b>`);
+  ({ over: fcViewOver, sales: fcViewSales, exp: fcViewExp, sup: fcViewSup, cash: fcViewCash, months: fcViewMonths, report: fcViewReport })[fcTab](X, body);
+}
+const fcDl = (X, a, b, good) => X.hasB ? fcDelta(a, b, good) : '';
 
-  document.getElementById('fcMonths').innerHTML = all.map(m =>
-    `<button class="dp-btn ${fcSel.includes(m) ? 'on' : ''}" onclick="fcToggle('${m}')">${fcLbl(m)}</button>`).join('');
-  document.querySelectorAll('#pane-fincmp [data-fcn]').forEach(b =>
-    b.classList.toggle('on', all.slice(-Number(b.dataset.fcn)).join() === fcSel.join()));
+function fcViewOver(X, body) {
+  const { A, B, gm } = X, np = gm ? A.sale * gm.v - A.cost : null;
+  const all = [...fcInsSales(X), ...fcInsExp(X), ...fcInsSup(X), ...fcInsCash(X), ...fcInsProfit(X), ...fcInsData(X)];
+  const bad = all.filter(i => i.sev === 'crit' || i.sev === 'warn').sort((a, b) => (a.sev === b.sev ? b.w - a.w : a.sev === 'crit' ? -1 : 1)).slice(0, 5);
+  const good = all.filter(i => i.sev === 'good').sort((a, b) => b.w - a.w).slice(0, 2);
+  body.innerHTML = `<div class="fc-kpis">
+    ${fcKpi('📈 المبيعات', fcM(A.sale), fcDl(X, A.sale, B.sale, 1), `متوسط اليوم ${fcM(A.avg)}`)}
+    ${fcKpi('📦 المشتريات', fcM(A.buy), fcDl(X, A.buy, B.buy, 0), A.sale ? fcP(A.buy / A.sale) + ' من المبيعات' : '')}
+    ${fcKpi('💸 المصاريف', fcM(A.opex), fcDl(X, A.opex, B.opex, -1), A.sale ? fcP(A.opex / A.sale) + ' من المبيعات' : '')}
+    ${fcKpi('💼 الرواتب', fcM(A.sal), fcDl(X, A.sal, B.sal, -1), A.sale ? fcP(A.sal / A.sale) + ' من المبيعات' : '')}
+    ${np !== null ? fcKpi('🎯 صافي ربح تقديري', fcM(np), '', `هامش ${fcP(gm.v)} ${gm.src}${X.live ? '. قبل الرواتب والبنود اللي لسه ماتسجلتش' : ''}`) : fcKpi('🎯 الفائض بعد الشراء والتشغيل', fcM(A.surplus), '', 'مبيعات − مشتريات − مصاريف − رواتب. مش ربح محاسبي')}
+    ${fcKpi('💰 مسحوبات الملاك', fcM(A.own), fcDl(X, A.own, B.own, 0))}
+    ${fcKpi('🔓 رصيد أول الفترة', fcM(A.open))}
+    ${fcKpi('🔒 رصيد آخر الفترة', fcM(A.close), '', A.close !== null ? `التغير ${fcM(A.close - A.open)}` : '')}
+  </div>
+  ${fcInsHtml(bad, '🚨 أهم الحاجات اللي تاخد بالك منها')}
+  ${good.length ? fcInsHtml(good, '👍 الحاجات الماشية كويس') : ''}
+  <div class="fc-grid">${fcChBox('fcC1', 'المبيعات اليومية مقابل فترة المقارنة')}${fcChBox('fcC2', 'آخر 12 شهر: المبيعات والمشتريات وتكلفة التشغيل')}</div>
+  ${gm ? '' : '<p class="fc-note">💡 عشان تشوف صافي الربح التقديري ونقطة التعادل، اكتب متوسط هامش الربح فوق، أو ارفع ملف المبيعات في "تحليل المبيعات الشامل" والهامش هيتحسب منه.</p>'}`;
+  const C = fcColors();
+  fcDrawDaily(X, 'fcC1');
+  const ms = fcMonthList().slice(-12), D = ms.map(m => fcAgg(m + '-01', m + '-' + fcEom(m)));
+  fcDraw('fcC2', 'bar', ms.map(fcLbl), [fcBarDs('المبيعات', D.map(d => d.sale), C.cur), fcBarDs('المشتريات', D.map(d => d.buy), C.c2), fcBarDs('المصاريف والرواتب', D.map(d => d.cost), C.c3)]);
+}
+function fcDrawDaily(X, id) {
+  const { A, B, hasB, today } = X, C = fcColors(), n = Math.max(A.days, hasB ? B.days : 0), ser = R => Array.from({ length: n }, (_, i) => { const d = shiftDateStr(R.from, i); return d > R.to || d > today ? null : (R.byDay[d] || 0); });
+  const ds = [fcLineDs('الفترة', ser(A), C.cur)]; if (hasB) ds.push(fcLineDs('فترة المقارنة', ser(B), C.cmp, true));
+  fcDraw(id, 'line', Array.from({ length: n }, (_, i) => fmt(i + 1)), ds, { titles: Array.from({ length: n }, (_, i) => { const d = shiftDateStr(A.from, i); return `يوم ${fmt(i + 1)} — ${FC_WD[fcWd(d)]} ${fd(d)}`; }) });
+}
+function fcDrawItems(X, g, id) {
+  const C = fcColors(), mv = fcItemMoves(X, g).slice(0, 10), idx = mv.map(x => fcReg(g, x.k));
+  const ds = [fcBarDs('الفترة', mv.map(x => x.a), C.cur)]; if (X.hasB) ds.push(fcBarDs('فترة المقارنة', mv.map(x => x.b), C.cmp));
+  fcDraw(id, 'bar', mv.map(x => x.k.length > 22 ? x.k.slice(0, 21) + '…' : x.k), ds, { h: true, titles: mv.map(x => x.k), click: i => fcDrill(idx[i]) });
+}
 
-  const today = todayStr(), curM = today.slice(0, 7), day = Number(today.slice(8, 10));
-  document.getElementById('fcSameLbl').textContent = `قارن نفس عدد الأيام من كل شهر (من يوم 1 إلى يوم ${day})`;
-  const maxDay = document.getElementById('fcSameDays').checked ? day : 0;
-  const ms = fcSel, D = ms.map(m => fcCalc(m, maxDay));
-  const money = v => v === null ? '—' : fmt(Math.round(v)) + ' ج';
+function fcViewSales(X, body) {
+  const { A, B, today } = X, days = Object.entries(A.byDay).filter(([d]) => d < today).sort((a, b) => b[1] - a[1]);
+  body.innerHTML = `<div class="fc-kpis">
+    ${fcKpi('📈 إجمالي المبيعات', fcM(A.sale), fcDl(X, A.sale, B.sale, 1))}
+    ${fcKpi('📆 متوسط يوم البيع', fcM(A.avg), fcDl(X, A.avg, B.avg, 1), `${fmt(A.saleDays)} يوم بيع`)}
+    ${fcKpi('📱 مبيعات أونلاين', fcM(A.onl), fcDl(X, A.onl, B.onl, 0), A.sale ? fcP(A.onl / A.sale) + ' من المبيعات' : '')}
+    ${days.length ? fcKpi('🏆 أعلى يوم', fcM(days[0][1]), '', `${FC_WD[fcWd(days[0][0])]} ${fd(days[0][0])}`) : ''}
+    ${days.length ? fcKpi('🔻 أقل يوم', fcM(days[days.length - 1][1]), '', `${FC_WD[fcWd(days[days.length - 1][0])]} ${fd(days[days.length - 1][0])}`) : ''}
+  </div>
+  ${fcChBox('fcC1', 'المبيعات اليومية مقابل فترة المقارنة')}
+  <div class="fc-grid">${fcChBox('fcC2', 'المبيعات حسب الشيفت')}${fcChBox('fcC3', 'متوسط المبيعات حسب يوم الأسبوع')}</div>
+  ${fcInsHtml(fcInsSales(X))}
+  <div class="fc-box"><div class="fc-h">تفصيل المبيعات بالشيفت</div>${fcItemsTable(X, 'sale', 1, 'الشيفت')}</div>
+  ${A.onl ? `<div class="fc-box"><div class="fc-h">وسائل الدفع الأونلاين</div>${fcItemsTable(X, 'onl', 0, 'الوسيلة')}</div>` : ''}`;
+  const C = fcColors();
+  fcDrawDaily(X, 'fcC1'); fcDrawItems(X, 'sale', 'fcC2');
+  const ord = [6, 0, 1, 2, 3, 4, 5], a = fcWeekdays(A.from, A.to < today ? A.to : A.from === today ? today : shiftDateStr(today, -1)), b = fcWeekdays(B.from, B.to);
+  const ds = [fcBarDs('الفترة', ord.map(i => a[i].avg), C.cur)]; if (X.hasB) ds.push(fcBarDs('فترة المقارنة', ord.map(i => b[i].avg), C.cmp));
+  fcDraw('fcC3', 'bar', ord.map(i => FC_WD[i]), ds);
+}
+function fcRatioChart(id, key) {
+  const cur = todayStr().slice(0, 7), full = fcMonthList().filter(m => m < cur), ms = (full.length ? full : fcMonthList()).slice(-12), v = ms.map(m => { const d = fcAgg(m + '-01', m + '-' + fcEom(m)); return d.sale ? d[key] / d.sale : null; });
+  fcDraw(id, 'line', ms.map(fcLbl), [{ ...fcLineDs('', v, fcColors().cur), pointRadius: 4 }], { fmt: x => fcP(x) });
+}
+function fcViewExp(X, body) {
+  const { A, B } = X;
+  body.innerHTML = `<div class="fc-kpis">
+    ${fcKpi('🧾 تكلفة التشغيل', fcM(A.cost), fcDl(X, A.cost, B.cost, -1), 'مصاريف + رواتب')}
+    ${fcKpi('💸 المصاريف', fcM(A.opex), fcDl(X, A.opex, B.opex, -1))}
+    ${fcKpi('💼 الرواتب', fcM(A.sal), fcDl(X, A.sal, B.sal, -1))}
+    ${fcKpi('📐 التكلفة من المبيعات', A.sale ? fcP(A.cost / A.sale) : '—', '', X.hasB && B.sale ? `كانت ${fcP(B.cost / B.sale)}` : '')}
+    ${fcKpi('📆 التكلفة في اليوم', fcM(A.cost / A.days), fcDl(X, A.cost / A.days, B.cost / B.days, -1))}
+  </div>
+  <div class="fc-grid">${fcChBox('fcC1', 'أكبر 10 بنود مصاريف', 360)}${fcChBox('fcC2', 'تكلفة التشغيل كنسبة من المبيعات (الشهور الكاملة)', 360)}</div>
+  ${fcInsHtml([...fcInsExp(X), ...fcInsProfit(X)])}
+  <div class="fc-box"><div class="fc-h">كل بنود المصاريف</div>${fcItemsTable(X, 'opex', -1, 'البند')}</div>
+  <div class="fc-box"><div class="fc-h">الرواتب بالموظف</div>${fcItemsTable(X, 'sal', 0, 'الموظف')}</div>`;
+  fcDrawItems(X, 'opex', 'fcC1'); fcRatioChart('fcC2', 'cost');
+}
+function fcViewSup(X, body) {
+  const { A, B } = X, cnt = R => Object.values(R.by.buy).reduce((s, o) => s + o.c, 0);
+  body.innerHTML = `<div class="fc-kpis">
+    ${fcKpi('📦 المشتريات', fcM(A.buy), fcDl(X, A.buy, B.buy, 0))}
+    ${fcKpi('📐 المشتريات من المبيعات', A.sale ? fcP(A.buy / A.sale) : '—', '', X.hasB && B.sale ? `كانت ${fcP(B.buy / B.sale)}` : '')}
+    ${fcKpi('🧾 عدد الطلبيات', fmt(cnt(A)), fcDl(X, cnt(A), cnt(B), 0), cnt(A) ? `متوسط الطلبية ${fcM(A.buy / cnt(A))}` : '')}
+    ${fcKpi('🏭 عدد الموردين', fmt(Object.keys(A.by.buy).length))}
+    ${fcKpi('💵 اتدفع للموردين', fcM(A.supPaid), fcDl(X, A.supPaid, B.supPaid, 0), A.credit ? `آجل ${fcM(A.credit)}` : '')}
+  </div>
+  <div class="fc-grid">${fcChBox('fcC1', 'أكبر 10 موردين', 360)}${fcChBox('fcC2', 'المشتريات كنسبة من المبيعات (الشهور الكاملة)', 360)}</div>
+  ${fcInsHtml(fcInsSup(X))}
+  <div class="fc-box"><div class="fc-h">كل الموردين</div>${fcItemsTable(X, 'buy', 0, 'المورد')}</div>`;
+  fcDrawItems(X, 'buy', 'fcC1'); fcRatioChart('fcC2', 'buy');
+}
+function fcCashSteps(A) {
+  return [['مبيعات محصلة كاش', A.sale - A.onl], ['تسويات أونلاين', A.settle], ['إيداعات', A.deposit], ['موردين', -A.supPaid], ['مصاريف', -A.opex],
+    ['رواتب', -A.sal], ['مسحوبات الملاك', -A.own], ['أصول ثابتة', -A.fix], ['أخرى', A.net - (A.sale - A.onl + A.settle + A.deposit - A.supPaid - A.cost - A.own - A.fix)]].filter(s => Math.abs(s[1]) >= 0.5);
+}
+function fcViewCash(X, body) {
+  const { A, B, today } = X, st = fcCashSteps(A), sb2 = Object.fromEntries(fcCashSteps(B));
+  body.innerHTML = `<div class="fc-kpis">
+    ${fcKpi('🔓 رصيد أول الفترة', fcM(A.open))}${fcKpi('🔁 صافي الحركة', fcM(A.net))}${fcKpi('🔒 رصيد آخر الفترة', fcM(A.close))}
+    ${fcKpi('💵 كاش التشغيل', fcM(A.sale - A.onl + A.settle - A.supPaid - A.cost), '', 'محصل − موردين − مصاريف − رواتب')}
+  </div>
+  ${A.open === null ? '<p class="fc-note">⚠️ رصيد الخزينة غير متاح حالياً، فرصيد أول وآخر الفترة مش معروضين.</p>' : `<div class="fc-grid">${fcChBox('fcC1', 'رصيد الخزينة آخر كل يوم')}${fcChBox('fcC2', 'إزاي الرصيد اتحرك من أول لآخر الفترة')}</div>`}
+  ${fcInsHtml(fcInsCash(X))}
+  <div class="fc-box"><div class="fc-h">كشف التدفق النقدي</div><div class="fc-wrap"><table class="fc-tbl"><thead><tr><th>البيان</th><th>الفترة</th><th>فترة المقارنة</th></tr></thead><tbody>
+    <tr class="fc-strong"><td>رصيد أول الفترة</td><td>${fcM(A.open)}</td><td>${X.hasB ? fcM(B.open) : '—'}</td></tr>
+    ${st.map(([l, v]) => `<tr><td>${l}</td><td>${fcM(v)}</td><td>${X.hasB ? fcM(sb2[l] || 0) : '—'}</td></tr>`).join('')}
+    <tr class="fc-strong"><td>رصيد آخر الفترة</td><td>${fcM(A.close)}</td><td>${X.hasB ? fcM(B.close) : '—'}</td></tr></tbody></table></div>
+    <p class="fc-note">الرصيد محسوب من رصيد الخزينة الحالي والحركات بتاريخها.</p></div>`;
+  if (A.open === null) return;
+  const C = fcColors(), db = fcDailyBal(A.from, A.to < today ? A.to : today);
+  fcDraw('fcC1', 'line', db.map(x => fmt(+x[0].slice(8)) + '/' + fmt(+x[0].slice(5, 7))), [fcLineDs('', db.map(x => x[1]), C.cur)], { zero: false, titles: db.map(x => FC_WD[fcWd(x[0])] + ' ' + fd(x[0])) });
+  let run = A.open; const bars = [[0, run], ...st.map(([, v]) => { const s = [run, run + v]; run += v; return s; }), [0, A.close]];
+  const vals = [A.open, ...st.map(s => s[1]), A.close];
+  fcDraw('fcC2', 'bar', ['أول الفترة', ...st.map(s => s[0]), 'آخر الفترة'], [{ label: '', data: bars, backgroundColor: vals.map((v, i) => i === 0 || i === vals.length - 1 ? C.cmp : v >= 0 ? C.cur : C.neg), borderRadius: 4, maxBarThickness: 34 }], { tip: vals.map(fcM), all: true });
+}
 
-  // good: 1 = الزيادة كويسة، -1 = الزيادة وحشة، 0 = محايد
-  const cells = (vals, good) => vals.map((v, i) => {
-    let d = '';
-    const p = i ? vals[i - 1] : null;
+// ── الشهور جنب بعض ──
+function fcMonthList() { const cur = todayStr().slice(0, 7); return [...new Set(fcRows.map(e => e.d.slice(0, 7)))].filter(m => m <= cur).sort(); }
+function fcPickLast(n) { fcSel = fcMonthList().slice(-n); fcRender(); }
+function fcToggle(m) {
+  if (fcSel.includes(m)) { if (fcSel.length === 1) return; fcSel = fcSel.filter(x => x !== m); } else fcSel = [...fcSel, m].sort();
+  fcRender();
+}
+function fcMonthRows(ms, day) {
+  const D = ms.map(m => fcAgg(m + '-01', m + '-' + String(day ? Math.min(day, fcEom(m)) : fcEom(m)).padStart(2, '0')));
+  const R = (l, f, good, o = {}) => ({ l, v: D.map(f), good, ...o }), ratio = k => d => d.sale ? d[k] / d.sale : null;
+  return { D, rows: [R('🔓 رصيد بداية الشهر', d => d.open, 0, { strong: 1 }), R('📈 المبيعات', d => d.sale, 1), R('📆 متوسط يوم البيع', d => d.avg, 1),
+    R('📦 المشتريات', d => d.buy, 0), R('📐 المشتريات من المبيعات', ratio('buy'), 0, { pct: 1 }), R('💸 المصاريف (من غير الرواتب)', d => d.opex, -1), R('💼 الرواتب', d => d.sal, -1),
+    R('📐 تكلفة التشغيل من المبيعات', ratio('cost'), -1, { pct: 1 }), R('🧮 الفائض بعد الشراء والتشغيل', d => d.surplus, 1, { strong: 1 }), R('📱 مبيعات أونلاين', d => d.onl, 0),
+    R('💵 اتدفع للموردين', d => d.supPaid, 0), R('💰 مسحوبات الملاك', d => d.own, 0), R('🏗 أصول ثابتة', d => d.fix, 0), R('🔒 رصيد نهاية الشهر', d => d.close, 1, { strong: 1 })] };
+}
+function fcViewMonths(X, body) {
+  const all = fcMonthList(), day = +todayStr().slice(8), cur = todayStr().slice(0, 7);
+  fcSel = (fcSel || all.slice(-6)).filter(m => all.includes(m)); if (!fcSel.length) fcSel = all.slice(-6);
+  const ms = fcSel, { D, rows } = fcMonthRows(ms, fcSameDays ? day : 0);
+  const cell = (r, v, i) => {
+    const p = i ? r.v[i - 1] : null; let d = '';
     if (p !== null && v !== null && p > 0) {
-      const pc = (v - p) / p * 100;
-      const cls = !good || Math.abs(pc) < 0.05 ? '' : (pc * good > 0 ? 'fc-up' : 'fc-dn');
-      d = `<span class="fc-d ${cls}">${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc).toLocaleString('ar-EG', { maximumFractionDigits: 1 })}%</span>`;
+      if (r.pct) { const c = v - p, k = Math.abs(c) < 0.0005 || !r.good ? '' : c * r.good > 0 ? 'fc-up' : 'fc-dn'; d = `<span class="fc-d ${k}">${c >= 0 ? '▲' : '▼'} ${fmt(Math.round(Math.abs(c) * 1000) / 10)} نقطة</span>`; }
+      else d = fcDelta(v, p, r.good);
     }
-    return `<td>${money(v)}${d}</td>`;
-  }).join('');
-  const row = (lbl, key, good, strong) =>
-    `<tr class="${strong ? 'fc-strong' : ''}"><td>${lbl}</td>${cells(D.map(x => x[key]), good)}</tr>`;
-  const has = k => D.some(x => x[k] > 0);
-  const head = first => `<thead><tr><th>${first}</th>${ms.map(m =>
-    `<th>${fcLbl(m)}${m === curM ? `<span class="fc-d">لحد يوم ${day}</span>` : (maxDay ? `<span class="fc-d">أول ${maxDay} يوم</span>` : '')}</th>`).join('')}</tr></thead>`;
-
-  const detail = (title, key) => {
-    const names = [...new Set(D.flatMap(x => Object.keys(x[key])))]
-      .map(n => [n, D.reduce((s, x) => s + (x[key][n] || 0), 0)]).sort((a, b) => b[1] - a[1]);
-    if (!names.length) return '';
-    return `<details style="margin-bottom:12px;"><summary class="fc-h" style="cursor:pointer;">${title} (${names.length})</summary>
-      <div class="fc-wrap"><table class="fc-tbl">${head('البند')}<tbody>${names.map(([n]) =>
-        `<tr><td>${esc(n)}</td>${cells(D.map(x => x[key][n] || 0), key === 'byOrd' ? 0 : -1)}</tr>`).join('')}</tbody></table></div></details>`;
+    return `<td>${r.pct ? fcP(v) : fcM(v)}${d}</td>`;
   };
+  const L = [], fi = ms.map((m, i) => i).filter(i => fcSameDays || ms[i] !== cur), bySale = fi.filter(i => D[i].saleDays).sort((a, b) => D[b].avg - D[a].avg);
+  if (bySale.length >= 2) {
+    const h = bySale[0], l = bySale[bySale.length - 1];
+    L.push(fcI('info', `أعلى شهر ${fcLbl(ms[h])} وأقل شهر ${fcLbl(ms[l])}`, `بمتوسط يومي ${fcM(D[h].avg)} مقابل ${fcM(D[l].avg)}. الترتيب بالمتوسط اليومي عشان عدد أيام الشهور مختلف.`));
+    const c = [...bySale].filter(i => D[i].sale).sort((a, b) => D[a].cost / D[a].sale - D[b].cost / D[b].sale), e = c[0], w = c[c.length - 1];
+    if (D[w].cost / D[w].sale - D[e].cost / D[e].sale > 0.005) L.push(fcI('warn', `أكفأ شهر في المصاريف ${fcLbl(ms[e])}`, `التكلفة كانت ${fcP(D[e].cost / D[e].sale)} من المبيعات، وأعلى شهر ${fcLbl(ms[w])} بـ ${fcP(D[w].cost / D[w].sale)}. لو ${fcLbl(ms[w])} كان بنفس الكفاءة كان وفر ${fcM(D[w].cost - D[w].sale * D[e].cost / D[e].sale)}.`, 'قارن بنود الشهرين من تاب المصاريف باختيار "فترة تختارها".', 1));
+    const f = fi.slice(-3); if (f.length === 3) { const a = f.map(i => D[i].avg); if (a[0] > a[1] && a[1] > a[2]) L.push(fcI('crit', 'المبيعات اليومية بتنزل 3 شهور ورا بعض', a.map(fcM).join(' ثم ') + '.', 'ده اتجاه مش يوم وحش. راجع المنافسة والنواقص وخدمة التوصيل.')); else if (a[0] < a[1] && a[1] < a[2]) L.push(fcI('good', 'المبيعات اليومية بتزيد 3 شهور ورا بعض', a.map(fcM).join(' ثم ') + '.')); }
+    const neg = fi.filter(i => D[i].surplus < 0); if (neg.length) L.push(fcI('warn', `${fmt(neg.length)} شهر المشتريات والمصاريف عدت المبيعات`, neg.map(i => `${fcLbl(ms[i])} (${fcM(D[i].surplus)})`).join('، ') + '.', 'شوف إذا كان السبب تخزين بضاعة ولا مصاريف.'));
+  }
+  body.innerHTML = `<div class="fc-bar">${[[2, 'آخر شهرين'], [3, 'آخر 3 شهور'], [6, 'آخر 6 شهور'], [999, 'كل الشهور']].map(([n, l]) => `<button class="dp-btn ${all.slice(-n).join() === ms.join() ? 'on' : ''}" onclick="fcPickLast(${n})">${l}</button>`).join('')}</div>
+    <div class="fc-bar">${all.map(m => `<button class="dp-btn ${ms.includes(m) ? 'on' : ''}" onclick="fcToggle('${m}')">${fcLbl(m)}</button>`).join('')}</div>
+    <label class="fc-same"><input type="checkbox" ${fcSameDays ? 'checked' : ''} onchange="fcSameDays=this.checked;fcRender()"> قارن نفس عدد الأيام من كل شهر (من يوم 1 إلى يوم ${day})</label>
+    <div class="fc-wrap" style="margin-bottom:14px;"><table class="fc-tbl"><thead><tr><th>البيان</th>${ms.map(m => `<th>${fcLbl(m)}${m === cur ? `<span class="fc-d">لحد يوم ${day}</span>` : fcSameDays ? `<span class="fc-d">أول ${day} يوم</span>` : ''}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr class="${r.strong ? 'fc-strong' : ''}"><td>${r.l}</td>${r.v.map((v, i) => cell(r, v, i)).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="fc-grid">${fcChBox('fcC1', 'المبيعات والمشتريات وتكلفة التشغيل')}${fcChBox('fcC2', 'رصيد بداية ونهاية كل شهر')}</div>${fcInsHtml(L)}`;
+  const C = fcColors(), lb = ms.map(fcLbl);
+  fcDraw('fcC1', 'bar', lb, [fcBarDs('المبيعات', D.map(d => d.sale), C.cur), fcBarDs('المشتريات', D.map(d => d.buy), C.c2), fcBarDs('المصاريف والرواتب', D.map(d => d.cost), C.c3)]);
+  fcDraw('fcC2', 'bar', lb, [fcBarDs('البداية', D.map(d => d.open), C.cmp), fcBarDs('النهاية', D.map(d => d.close), C.cur)]);
+}
 
-  body.innerHTML = `
-    <div class="fc-wrap"><table class="fc-tbl">${head('البيان')}<tbody>
-      ${row('🔓 رصيد بداية الشهر', 'open', 0, true)}
-      ${row('📥 الإيرادات', 'rev', 1)}
-      ${row('📤 المصاريف (من غير الرواتب)', 'exp', -1)}
-      ${row('💼 الرواتب', 'sal', -1)}
-      ${row('🧾 إجمالي المصاريف والرواتب', 'totExp', -1)}
-      ${row('📦 الطلبيات', 'ord', 0)}
-      ${has('own') ? row('💰 سحوبات المالك', 'own', 0) : ''}
-      ${has('fix') ? row('🏗 أصول ثابتة', 'fix', 0) : ''}
-      ${has('onl') ? row('📱 ذمم أونلاين', 'onl', 0) : ''}
-      ${row('💼 صافي الشهر', 'net', 1, true)}
-      ${has('neutral') ? row('⏳ آجل اتسجل وماخرجش من الخزينة', 'neutral', 0) : ''}
-      ${row(maxDay ? `🔒 الرصيد آخر يوم ${maxDay}` : '🔒 رصيد نهاية الشهر', 'close', 1, true)}
-    </tbody></table></div>
-    <div class="fc-note">النسبة تحت كل رقم هي الفرق عن الشهر اللي قبله في الجدول. رصيد البداية والنهاية محسوب من رصيد الخزينة الحالي والحركات المسجلة بتاريخها${fcCurBal === null ? ' — <b>رصيد الخزينة غير متاح حالياً</b>' : ''}.</div>
-    <div class="fc-h">📊 الإيرادات والطلبيات والمصاريف والرواتب</div>
-    <div style="height:290px;margin-bottom:20px;"><canvas id="fcBar"></canvas></div>
-    <div class="fc-h">🏦 رصيد بداية ونهاية كل شهر</div>
-    <div style="height:240px;margin-bottom:20px;"><canvas id="fcBal"></canvas></div>
-    ${detail('📤 تفصيل المصاريف بالبند', 'byExp')}
-    ${detail('💼 تفصيل الرواتب بالموظف', 'bySal')}
-    ${detail('📦 تفصيل الطلبيات بالشركة', 'byOrd')}`;
-
-  if (typeof Chart === 'undefined') return;
-  const opts = { responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { labels: { color: '#a0aec0', font: { family: 'Tajawal' } } },
-      tooltip: { callbacks: { label: c => c.dataset.label + ': ' + money(c.parsed.y) } } },
-    scales: { x: { reverse: true, grid: { display: false }, ticks: { color: '#a0aec0' } },
-      y: { position: 'right', ticks: { color: '#a0aec0', callback: v => fmt(v) }, grid: { color: 'rgba(160,174,192,.12)' } } } };
-  const ds = (label, key, color) => ({ label, data: D.map(x => x[key]), backgroundColor: color, borderRadius: 4 });
-  const labels = ms.map(fcLbl);
-  fcChart = new Chart(document.getElementById('fcBar'), { type: 'bar', options: opts, data: { labels, datasets: [
-    ds('الإيرادات', 'rev', '#48bb78'), ds('الطلبيات', 'ord', '#4299e1'), ds('المصاريف', 'exp', '#f56565'), ds('الرواتب', 'sal', '#ed8936')] } });
-  fcBalChart = new Chart(document.getElementById('fcBal'), { type: 'bar', options: opts, data: { labels, datasets: [
-    ds('رصيد البداية', 'open', '#a3bffa'), ds('رصيد النهاية', 'close', '#6366f1')] } });
+// ── التقرير المفصل ──
+const FC_GROUPS = [['sale', '📈 المبيعات', 1], ['deposit', '🏦 إيداعات وبداية عهدة', 0], ['settle', '🔁 تسويات أونلاين', 0], ['onl', '📱 مدفوعات أونلاين', 0], ['buy', '📦 المشتريات من الموردين', 0],
+  ['claimPay', '💵 سداد مطالبات آجلة', 0], ['opex', '💸 المصاريف', -1], ['sal', '💼 الرواتب', -1], ['bonus', '🎁 مكافآت مؤجلة مع الراتب', 0], ['disc', '✂️ خصومات موظفين', 0], ['own', '💰 مسحوبات الملاك', 0], ['fix', '🏗 أصول ثابتة', 0], ['other', 'أخرى', 0]];
+function fcAllIns(X) { return [['المبيعات', fcInsSales(X)], ['المصاريف والرواتب', [...fcInsExp(X), ...fcInsProfit(X)]], ['الموردين', fcInsSup(X)], ['الكاش فلو', fcInsCash(X)], ['جودة التسجيل', fcInsData(X)]]; }
+function fcReportTable(X, click) {
+  const avg = X.hist.length >= 2;
+  return `<table class="fc-tbl"><thead><tr><th>البند</th><th>الفترة</th><th>عدد</th><th>من المبيعات</th><th>فترة المقارنة</th><th>الفرق</th><th>متوسط الفترات السابقة</th></tr></thead><tbody>${FC_GROUPS.map(([g, l, good]) => {
+    const mv = fcItemMoves(X, g); if (!mv.length) return '';
+    const row = (n, a, c, b, h, strong, i) => `<tr class="${strong ? 'fc-strong' : 'fc-click'}" ${i !== undefined ? `onclick="fcDrill(${i})"` : ''}><td>${n}</td><td>${fcM(a)}</td><td>${fmt(c)}</td><td>${X.A.sale ? fcP(a / X.A.sale) : '—'}</td><td>${X.hasB ? fcM(b) : '—'}</td><td>${X.hasB ? fcM(a - b) + fcDelta(a, b, good) : '—'}</td><td>${avg ? fcM(h) : '—'}</td></tr>`;
+    const sum = k => mv.reduce((s, x) => s + (x[k] || 0), 0);
+    return row(l, sum('a'), sum('c'), sum('b'), sum('h'), true) + mv.map(x => row(esc(x.k), x.a, x.c, x.b, x.h, false, click ? fcReg(g, x.k) : undefined)).join('');
+  }).join('')}</tbody></table>`;
+}
+function fcViewReport(X, body) {
+  body.innerHTML = `<div class="fc-bar"><button class="btn btn-sm" style="background:#2a78d6;color:#fff;" onclick="fcPrint()">🖨 طباعة / PDF</button><button class="btn btn-sm btn-green" onclick="fcExcel()">📥 Excel</button></div>
+    <div class="fc-wrap" style="margin-bottom:14px;">${fcReportTable(X, true)}</div>
+    ${fcAllIns(X).map(([t, l]) => l.length ? fcInsHtml(l, '🔎 ' + t) : '').join('')}
+    <p class="fc-note"><b>طريقة الحساب:</b> المبيعات هي إيرادات الشيفتات بس. تسوية الأونلاين والإيداعات وبداية العهدة مش مبيعات، عشان كده الرقم ممكن يقل عن "إجمالي الإيرادات" في الملخص. بضاعة أوفر سيز الآجلة بتتحسب مشتريات وقت الفاتورة، وسدادها بيظهر في الكاش فلو. المكافأة المؤجلة مابتتحسبش مصروف لأنها جوه الراتب. "متوسط الفترات السابقة" هو متوسط آخر ${fmt(X.hist.length)} فترات بنفس الطول.</p>`;
+}
+function fcPrint() {
+  const X = fcCtx, win = window.open('', '_blank', 'width=1000,height=800');
+  if (!win) { toast('⚠️ المتصفح منع نافذة الطباعة', false); return; }
+  const { A } = X, kp = [['المبيعات', A.sale], ['المشتريات', A.buy], ['المصاريف', A.opex], ['الرواتب', A.sal], ['مسحوبات الملاك', A.own], ['رصيد أول الفترة', A.open], ['رصيد آخر الفترة', A.close]];
+  win.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>تقرير مالي — ${esc(pharmName)}</title><style>*{box-sizing:border-box}body{font-family:Tajawal,Arial,sans-serif;color:#1a202c;padding:20px;font-size:12px}h1{font-size:18px;margin:0}h2{font-size:14px;margin:18px 0 6px}table{width:100%;border-collapse:collapse}th,td{padding:5px 7px;border-bottom:1px solid #d8dee6;text-align:right}thead th,.fc-strong td{background:#eef2f7;font-weight:800}tr{break-inside:avoid}.fc-d{display:block;font-size:10px;color:#555}.k{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.k div{border:1px solid #d8dee6;border-radius:6px;padding:7px 10px}.i{border-right:3px solid #2a78d6;padding:5px 9px;margin-bottom:7px;break-inside:avoid}.i p{margin:2px 0}@page{size:A4;margin:1.2cm}</style></head><body>
+    <h1>${esc(pharmName)} — التقرير المالي المفصل</h1><p>من ${fd(A.from)} إلى ${fd(A.to)}، مقارنة بـ ${fd(X.B.from)} إلى ${fd(X.B.to)}</p>
+    <div class="k">${kp.map(([l, v]) => `<div>${l}<br><b>${fcM(v)}</b></div>`).join('')}</div>
+    ${fcAllIns(X).map(([t, l]) => l.length ? `<h2>${t}</h2>` + l.map(i => `<div class="i"><b>${FC_SEV[i.sev][0]} ${i.title}</b><p>${i.text}</p>${i.act ? `<p><b>المطلوب:</b> ${i.act}</p>` : ''}</div>`).join('') : '').join('')}
+    <h2>تفصيل كل البنود</h2>${fcReportTable(X, false)}</body></html>`);
+  win.document.close(); win.focus(); setTimeout(() => win.print(), 500);
+}
+async function fcExcel() {
+  try {
+    await ensureXLSX();
+    const X = fcCtx, { A, B, hasB } = X, wb = XLSX.utils.book_new(), r2 = v => v === null || v === undefined ? '' : Math.round(v * 100) / 100, txt = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };
+    const add = (n, a) => { const ws = XLSX.utils.aoa_to_sheet(a); ws['!cols'] = a[0].map((_, i) => ({ wch: i ? 18 : 32 })); XLSX.utils.book_append_sheet(wb, ws, n); };
+    add('الملخص', [['البيان', `${A.from} إلى ${A.to}`, `${B.from} إلى ${B.to}`], ...[['المبيعات', 'sale'], ['المشتريات', 'buy'], ['المصاريف', 'opex'], ['الرواتب', 'sal'], ['الفائض بعد الشراء والتشغيل', 'surplus'], ['مدفوعات أونلاين', 'onl'], ['اتدفع للموردين', 'supPaid'], ['مسحوبات الملاك', 'own'], ['أصول ثابتة', 'fix'], ['رصيد أول الفترة', 'open'], ['رصيد آخر الفترة', 'close']].map(([l, k]) => [l, r2(A[k]), hasB ? r2(B[k]) : ''])]);
+    add('البنود', [['القسم', 'البند', 'الفترة', 'عدد القيود', 'فترة المقارنة', 'الفرق', 'متوسط الفترات السابقة'], ...FC_GROUPS.flatMap(([g, l]) => fcItemMoves(X, g).map(x => [l, x.k, r2(x.a), x.c, hasB ? r2(x.b) : '', hasB ? r2(x.diff) : '', r2(x.h)]))]);
+    const ms = fcMonthList(), M = fcMonthRows(ms, 0);
+    add('الشهور', [['البيان', ...ms.map(fcLbl)], ...M.rows.map(r => [r.l, ...r.v.map(v => v === null ? '' : r.pct ? Math.round(v * 10000) / 10000 : r2(v))])]);
+    add('الملاحظات', [['القسم', 'الدرجة', 'الملاحظة', 'التفاصيل', 'المطلوب'], ...fcAllIns(X).flatMap(([t, l]) => l.map(i => [t, FC_SEV[i.sev][1], txt(i.title), txt(i.text), txt(i.act)]))]);
+    add('الحركات', [['التاريخ', 'النوع', 'البند', 'الفاتورة / الموظف', 'المبلغ', 'أثره على الخزينة', 'ملاحظات', 'سجلها'], ...fcRows.filter(e => e.d >= A.from && e.d <= A.to).sort((a, b) => a.d < b.d ? -1 : 1).map(e => [e.d, e.t, e.co, e.inv, r2(e.a), r2(e.x), e.notes, e.u])]);
+    XLSX.writeFile(wb, `تحليل_مالي_${A.from}_${A.to}.xlsx`);
+  } catch (e) { toast('❌ تعذر التصدير: ' + arErr(e), false); }
 }
 
 // ═══════════════════════════════════════════════════════════════════
