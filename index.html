@@ -15692,6 +15692,33 @@ function attCheckClientTimeDrift() {
   }
 }
 
+// ── [fix 2026-12] جلب أحدث سجلات موظف معيّن من قاعدة البيانات مباشرةً ودمجها في attRecords ──
+// السبب: فحص "مسجّل حضور بالفعل" كان بيعتمد على attRecords المحلية، واللي ما بتتحدثش إلا لما
+// الـ realtime يوصل. لو الـ realtime اتأخر أو فصل، السجل الأول ما يظهرش والفحص يعدّي حضور تاني وتالت.
+async function attRefreshEmpRecords(name) {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 3);
+  const cutoffStr = localDateStr(cutoff);
+  const { data, error } = await sb.from('attendance').select('*')
+    .eq('name', name)
+    .gte('date', cutoffStr);
+  if (error) throw new Error(error.message || JSON.stringify(error));
+  const fresh = data || [];
+  const freshIds = new Set(fresh.map(r => r.id));
+  attRecords = [
+    ...attRecords.filter(r => !(r.name === name && (r.date || '') >= cutoffStr) && !freshIds.has(r.id)),
+    ...fresh
+  ];
+  return fresh;
+}
+
+function attRerenderAfterChange() {
+  const ap = document.querySelector('.pane.on');
+  if (ap?.id !== 'pane-att') return;
+  if (me.role === 'admin') attRenderAdmin();
+  else attRenderEmployee();
+}
+
 async function attRecord() {
   if (_attRecording) { toast('⏳ جاري التسجيل، انتظر...', false); return; }
   // تحقق من دقة ساعة الجهاز
@@ -15708,56 +15735,68 @@ async function attRecord() {
     return;
   }
 
-  // ── منع التكرار: إذا سُجّل نفس النوع لنفس الموظف في آخر دقيقتين ──
-  const twoMinsAgo = Date.now() - 120_000;
-  const recentDup = attRecords.find(r => r.name === name && r.type === type && (r.ts||0) > twoMinsAgo);
-  if (recentDup) {
-    toast(`⚠️ تم تسجيل ${type} لـ ${name} مسبقًا الساعة ${recentDup.time} — تجاهل التكرار`, false);
-    return;
-  }
-
-  // ── فحص قبل تسجيل الانصراف: ممنوع نهائياً تسجيل انصراف بدون حضور نشط ──
-  if (type === 'انصراف') {
-    const activeShift = attGetActiveLiveSession(name);
-    if (!activeShift) {
-      toast(`🚫 لا يمكن تسجيل انصراف — "${name}" ليس لديه حضور مفتوح حالياً! سجّل الحضور أولاً.`, false);
-      const selType = document.getElementById('attRecType');
-      if (selType) { selType.value = 'حضور'; attTypeChange(selType); }
-      attCheckWarn(name);
-      return;
-    }
-  }
-
-  // ── فحص ومعالجة قبل تسجيل الحضور ──
-  let autoClosedDays = [];
-  if (type === 'حضور') {
-    // ١. هل الموظف مسجل حضور بالفعل حالياً في نفس الشيفت؟
-    const activeShift = attGetActiveLiveSession(name);
-    if (activeShift) {
-      toast(`⚠️ "${name}" مسجّل حضور بالفعل الساعة ${activeShift.inTime} (شغال حالياً). لتسجيل نهاية العمل، اختر "انصراف".`, false);
-      const selType = document.getElementById('attRecType');
-      if (selType) { selType.value = 'انصراف'; attTypeChange(selType); }
-      attCheckWarn(name);
+  // [fix 2026-12] القفل وتعطيل الزر من أول لحظة (قبل أي await) عشان الضغطات المتتالية ما تعدّيش
+  _attRecording = true;
+  const btn = document.getElementById('attRecBtn');
+  const oldTxt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled=true; btn.textContent='⏳ جاري التحقق...'; }
+  try {
+    // [fix 2026-12] نتحقق من قاعدة البيانات نفسها، مش من النسخة المحلية اللي ممكن تكون قديمة
+    try {
+      await attRefreshEmpRecords(name);
+    } catch(e) {
+      toast('❌ تعذّر التحقق من سجلات "'+name+'" على السحابة — تأكد من الإنترنت وحاول تاني. ('+arErr(e)+')', false);
       return;
     }
 
-    // ٢. لو نسي يسجل انصراف يوم سابق: نقفل اليوم السابق تلقائياً بمتوسط ساعات عمله
-    const orphaned = attGetUnclosedOrphanedSessions(name);
-    if (orphaned.length > 0) {
-      for (const unclosed of orphaned) {
-        const closedRec = await attAutoCloseSessionInDb(unclosed);
-        if (closedRec) {
-          autoClosedDays.push(unclosed.date);
+    // ── منع التكرار: إذا سُجّل نفس النوع لنفس الموظف في آخر دقيقتين ──
+    const twoMinsAgo = Date.now() - 120_000;
+    const recentDup = attRecords.find(r => r.name === name && r.type === type && (r.ts||0) > twoMinsAgo);
+    if (recentDup) {
+      toast(`⚠️ تم تسجيل ${type} لـ ${name} مسبقًا الساعة ${recentDup.time} — تجاهل التكرار`, false);
+      attRerenderAfterChange();
+      return;
+    }
+
+    // ── فحص قبل تسجيل الانصراف: ممنوع نهائياً تسجيل انصراف بدون حضور نشط ──
+    if (type === 'انصراف') {
+      const activeShift = attGetActiveLiveSession(name);
+      if (!activeShift) {
+        toast(`🚫 لا يمكن تسجيل انصراف — "${name}" ليس لديه حضور مفتوح حالياً! سجّل الحضور أولاً.`, false);
+        const selType = document.getElementById('attRecType');
+        if (selType) { selType.value = 'حضور'; attTypeChange(selType); }
+        attCheckWarn(name);
+        return;
+      }
+    }
+
+    // ── فحص ومعالجة قبل تسجيل الحضور ──
+    let autoClosedDays = [];
+    if (type === 'حضور') {
+      // ١. هل الموظف مسجل حضور بالفعل حالياً في نفس الشيفت؟
+      const activeShift = attGetActiveLiveSession(name);
+      if (activeShift) {
+        toast(`⚠️ "${name}" مسجّل حضور بالفعل الساعة ${activeShift.inTime} (شغال حالياً). لتسجيل نهاية العمل، اختر "انصراف".`, false);
+        const selType = document.getElementById('attRecType');
+        if (selType) { selType.value = 'انصراف'; attTypeChange(selType); }
+        attCheckWarn(name);
+        attRerenderAfterChange();
+        return;
+      }
+
+      // ٢. لو نسي يسجل انصراف يوم سابق: نقفل اليوم السابق تلقائياً بمتوسط ساعات عمله
+      const orphaned = attGetUnclosedOrphanedSessions(name);
+      if (orphaned.length > 0) {
+        for (const unclosed of orphaned) {
+          const closedRec = await attAutoCloseSessionInDb(unclosed);
+          if (closedRec) {
+            autoClosedDays.push(unclosed.date);
+          }
         }
       }
     }
-  }
 
-  const btn = document.getElementById('attRecBtn');
-  const oldTxt = btn ? btn.textContent : '';
-  if (btn) { btn.disabled=true; btn.textContent='⏳ جاري التسجيل...'; }
-  _attRecording = true;
-  try {
+    if (btn) btn.textContent='⏳ جاري التسجيل...';
     const now=new Date();
     const date=localDateStr(now);
     const time=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
@@ -15777,6 +15816,10 @@ async function attRecord() {
     const { error: insErr } = await sb.from('attendance').insert(rec);
     if (insErr) throw new Error(insErr.message || JSON.stringify(insErr));
 
+    // [fix 2026-12] إظهار التسجيل فوراً بدون انتظار الـ realtime
+    if (!attRecords.some(r => r.id === rec.id)) attRecords = [...attRecords, rec];
+    attRerenderAfterChange();
+
     const lastEl=document.getElementById('attLastRec');
     if (lastEl) lastEl.textContent=`✅ آخر تسجيل: ${type} لـ "${name}" الساعة ${time}`;
     if (autoClosedDays.length > 0) {
@@ -15788,7 +15831,11 @@ async function attRecord() {
   } catch(e) {
     toast('❌ خطأ في التسجيل: '+arErr(e), false);
   } finally {
-    if (btn) { btn.disabled=false; btn.textContent=oldTxt; }
+    if (btn) {
+      btn.disabled=false;
+      const selT = document.getElementById('attRecType');
+      if (selT) attTypeChange(selT); else btn.textContent=oldTxt;
+    }
     _attRecording = false;
   }
 }
