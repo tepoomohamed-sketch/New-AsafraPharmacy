@@ -5412,6 +5412,7 @@ function bootFB(cfg) {
     const sbUrl = 'https://evqirssbauneitjpztbq.supabase.co';
     const sbKey = 'sb_publishable_RmNPf0sTo7M2wnN8SDZDtw_N6x3JRzU';
     sb = supabase.createClient(sbUrl, sbKey);
+    installEmpCodeHooks(sb); // 🔑 ختم البنود باسم الموظف صاحب الكود
     loadLocalSettings();
     sbPreloadAllMeta(); // [SWR] تحميل مسبق فوري لكافة إعدادات meta بطلب واحد بدلاً من 20+ طلب
     // Update login screen title
@@ -5502,6 +5503,436 @@ function sanitizeEntryForDb(entry) {
   }
   return clean;
 }
+
+// ═══════════════════════════════════════════════════════════════
+// 🔑 كود الموظف لتسجيل البنود
+// كل بند (تسجيل / تعديل / حذف) بيطلب كود الموظف (3 أرقام) ويتسجل باسمه،
+// بغض النظر عن الأكاونت المفتوح. الأكواد محفوظة متشفرة في meta/employeeCodes.
+// الخانات الجديدة في entries: recorded_by (اللي سجل) و edited_by (آخر من عدّل).
+// لو ملف SQL (employee_codes_migration.sql) لسه متشغلش، الخاصية بتقفل نفسها والنظام يشتغل زي الأول.
+// ═══════════════════════════════════════════════════════════════
+const EMP_CODE_META_KEY = 'employeeCodes';
+const EMP_CODE_LEN = 3;
+const EMP_CODE_MAX_TRIES = 5;
+const EMP_CODE_LOCK_MS = 60 * 1000;
+let _empCodesFeature = null;      // null = لسه متعرفش، true/false بعد الفحص
+window._activeRecorder = null;    // الموظف اللي بيسجل في العملية الحالية
+
+async function _empCodeHash(code) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('asafra-emp-code:' + String(code)));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// هل خانات recorded_by / edited_by موجودة في قاعدة البيانات؟
+async function empCodesFeatureReady() {
+  if (_empCodesFeature !== null) return _empCodesFeature;
+  try {
+    const { error } = await sb.from('entries').select('recorded_by,edited_by').limit(1);
+    if (!error) { _empCodesFeature = true; return true; }
+    if (/recorded_by|edited_by|column/i.test(error.message || '')) { _empCodesFeature = false; return false; }
+  } catch (e) {}
+  return true; // خطأ شبكة: منفترضش إنها مقفولة، والحفظ نفسه هيتمنع لو مفيش نت
+}
+
+async function loadEmpCodes(force) {
+  const v = await sbGetMeta(EMP_CODE_META_KEY, force ? { forceRefresh: true } : {});
+  return {
+    codes: (v && v.codes && typeof v.codes === 'object') ? { ...v.codes } : {},
+    extra: (v && Array.isArray(v.extra)) ? [...v.extra] : []
+  };
+}
+
+async function saveEmpCodes(data) {
+  await sbSetMeta(EMP_CODE_META_KEY, { codes: data.codes || {}, extra: data.extra || [] });
+}
+
+// كل الأسماء اللي ينفع يبقى لها كود: موظفين الحضور + أسماء إضافية (زي المدير)
+async function empCodeAllNames(data) {
+  let names = (typeof attEmpNames !== 'undefined' && Array.isArray(attEmpNames) && attEmpNames.length) ? attEmpNames : null;
+  if (!names) {
+    try { const v = await sbGetMeta('attendanceEmployees'); names = (v && v.names) || []; } catch (e) { names = []; }
+  }
+  const set = new Set();
+  [...names, ...(data.extra || [])].forEach(n => { n = String(n || '').trim(); if (n) set.add(n); });
+  return [...set];
+}
+
+async function _empCodeFindByCode(code) {
+  const h = await _empCodeHash(code);
+  const match = d => Object.keys(d.codes).find(n => d.codes[n] && d.codes[n].h === h);
+  let data = await loadEmpCodes(false);
+  let name = match(data);
+  if (!name) { data = await loadEmpCodes(true); name = match(data); }
+  return name || null;
+}
+
+function _empCodeLockLeft() {
+  const until = parseInt(localStorage.getItem('asafra_empcode_lock') || '0', 10) || 0;
+  return Math.max(0, until - Date.now());
+}
+
+function _empCodeShowChip(name) {
+  document.querySelectorAll('.emp-code-chip').forEach(x => x.remove());
+  const c = document.createElement('div');
+  c.className = 'emp-code-chip';
+  c.textContent = '👤 بيتسجل باسم: ' + name;
+  c.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:100001;background:#2f855a;color:#fff;padding:7px 16px;border-radius:20px;font-weight:800;font-size:.9rem;box-shadow:0 6px 20px rgba(0,0,0,.25);direction:rtl;';
+  document.body.appendChild(c);
+  setTimeout(() => c.remove(), 2600);
+}
+
+// شباك الكود: يرجع {name} أو null لو اتلغى
+function _openEmpCodeModal(label) {
+  return new Promise(resolve => {
+    document.getElementById('empCodeOverlay')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'empCodeOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;direction:rtl;';
+    const inpCss = 'width:100%;box-sizing:border-box;text-align:center;font-size:1.9rem;letter-spacing:.6em;padding:10px;border:2px solid #cbd5e0;border-radius:12px;-webkit-text-security:disc;font-weight:900;';
+    ov.innerHTML = `
+      <div style="background:#fff;color:#1a202c;width:min(330px,92vw);border-radius:16px;padding:20px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-family:inherit;">
+        <div id="ecMain">
+          <div style="font-weight:900;font-size:1.1rem;margin-bottom:4px;">🔑 اكتب كودك</div>
+          <div style="font-size:.8rem;color:#718096;margin-bottom:12px;">${esc(label || 'تسجيل بند')} — ${EMP_CODE_LEN} أرقام ثم Enter</div>
+          <input id="ecInput" type="tel" inputmode="numeric" autocomplete="off" maxlength="${EMP_CODE_LEN}" style="${inpCss}">
+          <div id="ecErr" style="min-height:20px;color:#c53030;font-size:.82rem;font-weight:700;margin-top:8px;text-align:center;"></div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button type="button" id="ecOk" style="flex:1;padding:10px;background:#2f855a;color:#fff;border:none;border-radius:10px;font-weight:900;cursor:pointer;">تسجيل ✔</button>
+            <button type="button" id="ecCancel" style="padding:10px 14px;background:#edf2f7;color:#4a5568;border:none;border-radius:10px;font-weight:800;cursor:pointer;">إلغاء</button>
+          </div>
+          <div style="text-align:center;margin-top:12px;"><a href="#" id="ecFirst" style="font-size:.82rem;color:#5b21b6;font-weight:800;">أول مرة؟ اعمل كودك</a></div>
+        </div>
+        <div id="ecSetup" style="display:none;">
+          <div style="font-weight:900;font-size:1.05rem;margin-bottom:10px;">🆕 اعمل كودك</div>
+          <select id="ecName" style="width:100%;padding:9px;border:2px solid #cbd5e0;border-radius:10px;font-size:.95rem;margin-bottom:8px;"></select>
+          <input id="ecNew1" type="tel" inputmode="numeric" autocomplete="off" maxlength="${EMP_CODE_LEN}" placeholder="الكود (${EMP_CODE_LEN} أرقام)" style="${inpCss}font-size:1.3rem;margin-bottom:8px;">
+          <input id="ecNew2" type="tel" inputmode="numeric" autocomplete="off" maxlength="${EMP_CODE_LEN}" placeholder="اكتبه تاني" style="${inpCss}font-size:1.3rem;">
+          <div id="ecSetErr" style="min-height:20px;color:#c53030;font-size:.82rem;font-weight:700;margin-top:8px;text-align:center;"></div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button type="button" id="ecSetOk" style="flex:1;padding:10px;background:#5b21b6;color:#fff;border:none;border-radius:10px;font-weight:900;cursor:pointer;">حفظ الكود وتسجيل ✔</button>
+            <button type="button" id="ecSetBack" style="padding:10px 14px;background:#edf2f7;color:#4a5568;border:none;border-radius:10px;font-weight:800;cursor:pointer;">رجوع</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+
+    const $ = id => ov.querySelector('#' + id);
+    const inp = $('ecInput'), err = $('ecErr');
+    let busy = false;
+    const onlyDigits = el => el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, EMP_CODE_LEN); });
+    [inp, $('ecNew1'), $('ecNew2')].forEach(onlyDigits);
+
+    const finish = who => {
+      document.removeEventListener('keydown', onEsc, true);
+      ov.remove();
+      if (who) _empCodeShowChip(who.name);
+      resolve(who);
+    };
+    const onEsc = e => { if (e.key === 'Escape') { e.preventDefault(); finish(null); } };
+    document.addEventListener('keydown', onEsc, true);
+
+    const submit = async () => {
+      if (busy) return;
+      const left = _empCodeLockLeft();
+      if (left > 0) { err.textContent = `⛔ اتكتب كود غلط كتير — استنى ${Math.ceil(left / 1000)} ثانية`; return; }
+      const code = inp.value.trim();
+      if (code.length !== EMP_CODE_LEN) { err.textContent = `الكود ${EMP_CODE_LEN} أرقام`; inp.focus(); return; }
+      busy = true; err.textContent = '⏳';
+      try {
+        const name = await _empCodeFindByCode(code);
+        if (name) {
+          localStorage.removeItem('asafra_empcode_fails');
+          finish({ name });
+          return;
+        }
+        const fails = (parseInt(localStorage.getItem('asafra_empcode_fails') || '0', 10) || 0) + 1;
+        if (fails >= EMP_CODE_MAX_TRIES) {
+          localStorage.setItem('asafra_empcode_lock', String(Date.now() + EMP_CODE_LOCK_MS));
+          localStorage.removeItem('asafra_empcode_fails');
+          err.textContent = '⛔ كود غلط 5 مرات — الشباك مقفول دقيقة';
+        } else {
+          localStorage.setItem('asafra_empcode_fails', String(fails));
+          err.textContent = '❌ الكود غلط';
+        }
+        inp.value = ''; inp.focus();
+      } catch (e) {
+        err.textContent = '❌ مقدرناش نتأكد من الكود — اتأكد من النت';
+      } finally { busy = false; }
+    };
+
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(); } });
+    $('ecOk').onclick = submit;
+    $('ecCancel').onclick = () => finish(null);
+
+    // ── أول مرة: الموظف يختار اسمه ويعمل كوده بنفسه ──
+    $('ecFirst').onclick = async e => {
+      e.preventDefault();
+      $('ecMain').style.display = 'none';
+      $('ecSetup').style.display = '';
+      const sel = $('ecName');
+      sel.innerHTML = '<option value="">⏳ جاري التحميل...</option>';
+      try {
+        const data = await loadEmpCodes(true);
+        const free = (await empCodeAllNames(data)).filter(n => !(data.codes[n] && data.codes[n].h));
+        sel.innerHTML = free.length
+          ? '<option value="">— اختار اسمك —</option>' + free.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+          : '<option value="">كل الموظفين عاملين أكواد — كلم المدير</option>';
+      } catch (er) { sel.innerHTML = '<option value="">❌ مقدرناش نحمل الأسماء</option>'; }
+    };
+    $('ecSetBack').onclick = () => { $('ecSetup').style.display = 'none'; $('ecMain').style.display = ''; inp.focus(); };
+    const setupSubmit = async () => {
+      if (busy) return;
+      const se = $('ecSetErr');
+      const name = $('ecName').value;
+      const c1 = $('ecNew1').value.trim(), c2 = $('ecNew2').value.trim();
+      if (!name) { se.textContent = 'اختار اسمك الأول'; return; }
+      if (c1.length !== EMP_CODE_LEN) { se.textContent = `الكود لازم يبقى ${EMP_CODE_LEN} أرقام`; return; }
+      if (c1 !== c2) { se.textContent = 'الكودين مش زي بعض'; $('ecNew2').value = ''; $('ecNew2').focus(); return; }
+      busy = true; se.textContent = '⏳';
+      try {
+        const data = await loadEmpCodes(true);
+        if (data.codes[name] && data.codes[name].h) { se.textContent = 'الاسم ده عامل كود قبل كده — كلم المدير لو نسيته'; return; }
+        const h = await _empCodeHash(c1);
+        if (Object.keys(data.codes).some(n => data.codes[n] && data.codes[n].h === h)) {
+          se.textContent = 'الكود ده مستخدم — اختار كود تاني'; $('ecNew1').value = ''; $('ecNew2').value = ''; $('ecNew1').focus(); return;
+        }
+        data.codes[name] = { h, at: new Date().toISOString(), by: 'self' };
+        await saveEmpCodes(data);
+        toast('✅ اتعمل كودك يا ' + name + ' — احفظه ومتقولوش لحد');
+        finish({ name });
+      } catch (er) {
+        se.textContent = '❌ مقدرناش نحفظ الكود: ' + (er && er.message ? er.message : 'اتأكد من النت');
+      } finally { busy = false; }
+    };
+    $('ecSetOk').onclick = setupSubmit;
+    $('ecNew2').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); setupSubmit(); } });
+    $('ecNew1').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('ecNew2').focus(); } });
+
+    setTimeout(() => inp.focus(), 30);
+  });
+}
+
+// يطلب الكود (لو مش متطلب في نفس العملية) ويرجع {name} أو null لو اتلغى
+async function requireEmployeeCode(label) {
+  if (window._activeRecorder) return window._activeRecorder;
+  if (!(await empCodesFeatureReady())) return { name: null, skipped: true };
+  const who = await _openEmpCodeModal(label);
+  if (who) window._activeRecorder = who;
+  return who;
+}
+
+// يغلف أي دالة بتسجل/تعدل/تحذف بنود: يطلب الكود الأول، وبعد ما تخلص يمسح الموظف الحالي
+function withEmployeeCode(fn, label) {
+  if (typeof fn !== 'function' || fn.__empWrapped) return fn;
+  const wrapped = async function (...args) {
+    if (window._activeRecorder) return fn.apply(this, args);
+    // لو الدالة جاية من submit لفورم: نمنع إعادة تحميل الصفحة قبل ما نستنى الكود
+    if (args[0] && typeof args[0].preventDefault === 'function') args[0].preventDefault();
+    const who = await requireEmployeeCode(label);
+    if (!who) return;
+    try { return await fn.apply(this, args); }
+    finally { window._activeRecorder = null; }
+  };
+  wrapped.__empWrapped = true;
+  return wrapped;
+}
+
+// يختم كل كتابة على جدول entries باسم الموظف الحالي (من غير ما نلمس كل مكان تسجيل لوحده)
+function installEmpCodeHooks(client) {
+  if (!client || client.__empHooked) return;
+  client.__empHooked = true;
+  const origFrom = client.from.bind(client);
+  const origRpc = client.rpc.bind(client);
+  client.from = function (table) {
+    const q = origFrom(table);
+    if (table !== 'entries' || !q) return q;
+    const oIns = q.insert.bind(q), oUpd = q.update.bind(q);
+    q.insert = function (values, opts) {
+      const r = window._activeRecorder;
+      if (r && r.name) {
+        const stamp = o => (o && typeof o === 'object' && !o.recorded_by) ? { ...o, recorded_by: r.name } : o;
+        values = Array.isArray(values) ? values.map(stamp) : stamp(values);
+      }
+      return oIns(values, opts);
+    };
+    q.update = function (values, opts) {
+      const r = window._activeRecorder;
+      if (r && r.name && values && typeof values === 'object' && !Array.isArray(values) && !('recorded_by' in values)) {
+        values = { ...values };
+        if (values.deleted === true) values.deleted_by = r.name;
+        else if (!('deleted' in values)) values.edited_by = r.name;
+      }
+      return oUpd(values, opts);
+    };
+    return q;
+  };
+  client.rpc = function (fn, args, opts) {
+    const r = window._activeRecorder;
+    if (r && r.name && fn === 'delete_entry_atomic' && args) args = { ...args, p_deleted_by: r.name };
+    const res = origRpc(fn, args, opts);
+    if (r && r.name && fn === 'save_entry_atomic' && args && args.p_entry && args.p_entry.id) {
+      const id = args.p_entry.id;
+      return Promise.resolve(res).then(async out => {
+        try {
+          if (out && !out.error && out.data && out.data.success) {
+            await origFrom('entries').update({ recorded_by: r.name }).eq('id', id);
+          }
+        } catch (e) {}
+        return out;
+      });
+    }
+    return res;
+  };
+}
+
+// اسم اللي سجل البند (للبنود القديمة: اسم الأكاونت)
+function entryWho(e) {
+  return (e && (e.recorded_by || e.uname || e.user)) || '';
+}
+
+// ── شاشة المدير: متابعة الأكواد ──
+async function renderEmpCodesAdmin() {
+  const box = document.getElementById('empCodesAdminBox');
+  if (!box) return;
+  box.innerHTML = '<div class="at-emp-title">🔑 أكواد الموظفين لتسجيل البنود</div><div style="font-size:.82rem;color:#718096;">⏳ جاري التحميل...</div>';
+  const ready = await empCodesFeatureReady();
+  let data;
+  try { data = await loadEmpCodes(true); } catch (e) { data = { codes: {}, extra: [] }; }
+  const names = await empCodeAllNames(data);
+  const rows = names.map(n => {
+    const has = !!(data.codes[n] && data.codes[n].h);
+    const isExtra = (data.extra || []).includes(n);
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid rgba(160,174,192,.25);flex-wrap:wrap;">
+      <div style="font-weight:800;">${esc(n)}${isExtra ? ' <span style="font-size:.72rem;color:#718096;">(مش في الحضور)</span>' : ''}</div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:.78rem;font-weight:800;color:${has ? '#2f855a' : '#c05621'};">${has ? '✅ عامل كود' : '⏳ لسه'}</span>
+        <button class="btn btn-xs" onclick="empCodeAdminSet('${esc(n)}')" style="font-size:.74rem;padding:3px 9px;">🔑 ${has ? 'غيّر' : 'حط'} كود</button>
+        ${has ? `<button class="btn btn-xs" onclick="empCodeAdminReset('${esc(n)}')" style="font-size:.74rem;padding:3px 9px;color:#c53030;">🗑 امسح الكود</button>` : ''}
+        ${isExtra ? `<button class="btn btn-xs" onclick="empCodeAdminRemoveExtra('${esc(n)}')" style="font-size:.74rem;padding:3px 9px;color:#c53030;">✖</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  box.innerHTML = `
+    <div class="at-emp-title">🔑 أكواد الموظفين لتسجيل البنود</div>
+    ${ready ? '' : '<div style="background:rgba(229,62,62,.12);color:#c53030;border-radius:8px;padding:8px;font-size:.8rem;font-weight:800;margin-bottom:8px;">⚠️ الخاصية لسه مقفولة: لازم ملف employee_codes_migration.sql يتشغل في Supabase الأول.</div>'}
+    <div style="font-size:.78rem;color:#718096;margin-bottom:8px;">الأكواد متشفرة ومحدش يقدر يشوفها. الموظف يعمل كوده بنفسه أول مرة من "أول مرة؟ اعمل كودك"، ولو نسيه امسحه هنا يعمل غيره أو حطله واحد جديد.</div>
+    <div>${rows || '<div style="font-size:.82rem;color:#a0aec0;">مفيش موظفين</div>'}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <input type="text" class="fel" id="empCodeExtraName" placeholder="اسم مش في الحضور (زي المدير)" style="flex:1;min-width:160px;">
+      <button class="btn btn-sm btn-green" onclick="empCodeAdminAddExtra()">➕ إضافة</button>
+    </div>`;
+}
+
+async function empCodeAdminSet(name) {
+  const c1 = (prompt(`الكود الجديد لـ "${name}" (${EMP_CODE_LEN} أرقام):`) || '').trim();
+  if (!c1) return;
+  if (!new RegExp('^\\d{' + EMP_CODE_LEN + '}$').test(c1)) { toast(`⚠️ الكود لازم يبقى ${EMP_CODE_LEN} أرقام`, false); return; }
+  try {
+    const data = await loadEmpCodes(true);
+    const h = await _empCodeHash(c1);
+    if (Object.keys(data.codes).some(n => n !== name && data.codes[n] && data.codes[n].h === h)) { toast('⚠️ الكود ده مستخدم لموظف تاني — اختار غيره', false); return; }
+    data.codes[name] = { h, at: new Date().toISOString(), by: 'admin' };
+    await saveEmpCodes(data);
+    toast(`✅ اتحفظ كود "${name}" — بلغه بيه`);
+    renderEmpCodesAdmin();
+  } catch (e) { toast('❌ ' + arErr(e), false); }
+}
+
+async function empCodeAdminReset(name) {
+  if (!confirm(`مسح كود "${name}"؟\nهيقدر يعمل كود جديد بنفسه من "أول مرة؟ اعمل كودك".`)) return;
+  try {
+    const data = await loadEmpCodes(true);
+    delete data.codes[name];
+    await saveEmpCodes(data);
+    toast(`🗑 اتمسح كود "${name}"`);
+    renderEmpCodesAdmin();
+  } catch (e) { toast('❌ ' + arErr(e), false); }
+}
+
+async function empCodeAdminAddExtra() {
+  const el = document.getElementById('empCodeExtraName');
+  const name = (el && el.value || '').trim();
+  if (!name) return;
+  try {
+    const data = await loadEmpCodes(true);
+    if ((await empCodeAllNames(data)).includes(name)) { toast('⚠️ الاسم موجود بالفعل', false); return; }
+    data.extra.push(name);
+    await saveEmpCodes(data);
+    renderEmpCodesAdmin();
+  } catch (e) { toast('❌ ' + arErr(e), false); }
+}
+
+async function empCodeAdminRemoveExtra(name) {
+  if (!confirm(`شيل "${name}" من الأكواد؟`)) return;
+  try {
+    const data = await loadEmpCodes(true);
+    data.extra = data.extra.filter(n => n !== name);
+    delete data.codes[name];
+    await saveEmpCodes(data);
+    renderEmpCodesAdmin();
+  } catch (e) { toast('❌ ' + arErr(e), false); }
+}
+
+// لما اسم الموظف يتغير أو يتشال من الحضور
+async function empCodesOnRename(oldName, newName) {
+  try {
+    const data = await loadEmpCodes(true);
+    if (!data.codes[oldName]) return;
+    data.codes[newName] = data.codes[oldName];
+    delete data.codes[oldName];
+    await saveEmpCodes(data);
+  } catch (e) { console.warn('empCodesOnRename:', e); }
+}
+async function empCodesOnRemove(name) {
+  try {
+    const data = await loadEmpCodes(true);
+    if (!data.codes[name]) return;
+    delete data.codes[name];
+    await saveEmpCodes(data);
+  } catch (e) { console.warn('empCodesOnRemove:', e); }
+}
+
+// ربط الكود بكل الأماكن اللي بتسجل أو تعدل أو تحذف بنود (doSave متربطة جوه الدالة نفسها)
+(function installEmpCodeWrappers() {
+  const map = {
+    saveEdit: 'تعديل بند',
+    delEntry: 'حذف بند',
+    bulkDelEntries: 'حذف بنود',
+    settleOnline: 'تسوية ذمة أونلاين',
+    settlePartialWalletAmount: 'تسوية محفظة',
+    settleSelectedWalletDebts: 'تسوية محفظة',
+    settleAllWalletDebts: 'تسوية محفظة',
+    submitOverseasPayment: 'سداد أوفر سيز',
+    deleteOverseasInvoice: 'حذف فاتورة أوفر سيز',
+    deleteOverseasPayment: 'حذف سداد أوفر سيز',
+    quickAddDeduction: 'خصم موظف',
+    attPayRemainingSalary: 'صرف راتب',
+    settleSalaryAdjustmentNow: 'صرف مكافأة / خصم',
+    approveSalaryAdjustment: 'اعتماد مكافأة / خصم',
+    deleteSalaryAdjustment: 'حذف مكافأة / خصم',
+    deleteSelectedSalaryAdjustments: 'حذف مكافآت / خصومات',
+    confirmSaveLuckyBonus: 'تسجيل مكافأة',
+    confirmAdminDeduction: 'تسجيل خصم'
+  };
+  saveEdit = withEmployeeCode(saveEdit, map.saveEdit);
+  delEntry = withEmployeeCode(delEntry, map.delEntry);
+  bulkDelEntries = withEmployeeCode(bulkDelEntries, map.bulkDelEntries);
+  settleOnline = withEmployeeCode(settleOnline, map.settleOnline);
+  settlePartialWalletAmount = withEmployeeCode(settlePartialWalletAmount, map.settlePartialWalletAmount);
+  settleSelectedWalletDebts = withEmployeeCode(settleSelectedWalletDebts, map.settleSelectedWalletDebts);
+  settleAllWalletDebts = withEmployeeCode(settleAllWalletDebts, map.settleAllWalletDebts);
+  submitOverseasPayment = withEmployeeCode(submitOverseasPayment, map.submitOverseasPayment);
+  deleteOverseasInvoice = withEmployeeCode(deleteOverseasInvoice, map.deleteOverseasInvoice);
+  deleteOverseasPayment = withEmployeeCode(deleteOverseasPayment, map.deleteOverseasPayment);
+  quickAddDeduction = withEmployeeCode(quickAddDeduction, map.quickAddDeduction);
+  attPayRemainingSalary = withEmployeeCode(attPayRemainingSalary, map.attPayRemainingSalary);
+  settleSalaryAdjustmentNow = withEmployeeCode(settleSalaryAdjustmentNow, map.settleSalaryAdjustmentNow);
+  approveSalaryAdjustment = withEmployeeCode(approveSalaryAdjustment, map.approveSalaryAdjustment);
+  deleteSalaryAdjustment = withEmployeeCode(deleteSalaryAdjustment, map.deleteSalaryAdjustment);
+  deleteSelectedSalaryAdjustments = withEmployeeCode(deleteSelectedSalaryAdjustments, map.deleteSelectedSalaryAdjustments);
+  confirmSaveLuckyBonus = withEmployeeCode(confirmSaveLuckyBonus, map.confirmSaveLuckyBonus);
+  confirmAdminDeduction = withEmployeeCode(confirmAdminDeduction, map.confirmAdminDeduction);
+})();
 
 let _balUpdateLock = false;
 async function sbGetMeta(key, options = {}) {
@@ -7443,12 +7874,17 @@ async function doSave() {
       }
     }
 
+    // 🔑 كود الموظف: بعد كل التحققات وقبل الحفظ مباشرة
+    const _who = await requireEmployeeCode('تسجيل بند');
+    if (!_who) return;
+
     const timeStr = serverTimeStr(); // HH:MM متزامن مع السيرفر بتوقيت مصر
     const newId = crypto.randomUUID();
     const entryPayload = {
       id: newId, date, type:curType, company:co, invoice:inv, amount:amt, notes:finalNotes,
       uid: me.uid, uname: me.name, balance: curB, time: timeStr, ts: getServerNowDate().getTime()
     };
+    if (_who.name) entryPayload.recorded_by = _who.name;
     if (isOverseasInv) {
       entryPayload.isOverseasInvoice = true;
       entryPayload.isOverseasCredit = true;
@@ -7548,6 +7984,7 @@ async function doSave() {
   } catch(e) {
     toast('❌ فشل الحفظ: ' + (e.message || arErr(e)), false);
   } finally {
+    window._activeRecorder = null;
     window._isSavingEntryLock = false;
     const saveBtnEl = document.getElementById('saveBtn') || document.querySelector('#pane-add .btn-primary');
     if (saveBtnEl) {
@@ -7943,7 +8380,7 @@ async function markAllPosReviewed() {
     if (fUser && e.uid!==fUser)  return false;
     if (fSrch && !(e.company||'').toLowerCase().includes(fSrch)
               && !(e.invoice||'').toLowerCase().includes(fSrch)
-              && !(e.uname||'').toLowerCase().includes(fSrch)) return false;
+              && !(e.uname||'').toLowerCase().includes(fSrch) && !(e.recorded_by||'').toLowerCase().includes(fSrch)) return false;
     return true;
   });
   const toMark = allFiltered.filter(e => !e.posReviewed);
@@ -8642,7 +9079,7 @@ function renderAll() {
     if (fUser && e.uid!==fUser)  return false;
     if (fSrch && !(e.company||'').toLowerCase().includes(fSrch)
               && !(e.invoice||'').toLowerCase().includes(fSrch)
-              && !(e.uname||'').toLowerCase().includes(fSrch)) return false;
+              && !(e.uname||'').toLowerCase().includes(fSrch) && !(e.recorded_by||'').toLowerCase().includes(fSrch)) return false;
     if (fPosRev==='yes' && !e.posReviewed) return false;
     if (fPosRev==='no'  &&  e.posReviewed) return false;
     return true;
@@ -8759,7 +9196,7 @@ function renderAll() {
       <td style="font-size:.77rem;color:#718096;">${esc(e.invoice)||'—'}</td>
       <td class="${isOverseasInvoice(e) ? '' : (e.type==='خصومات'?'a-':(isIn?'a+':'a-'))}" style="${isOverseasInvoice(e) ? 'color:#6366f1;font-weight:700;' : ''}">${isOverseasInvoice(e) ? `📦 ${fmt(e.amount)} ج <span style="font-size:0.7rem;opacity:0.8;">(آجل)</span>` : (isOverseasPayment(e) ? `- ${fmt(e.amount)} ج <span style="font-size:0.7rem;opacity:0.8;">(سداد)</span>` : (e.type==='خصومات'?'✂️ -'+fmt(e.amount)+' ج (خصم)':(isIn?'+'+fmt(e.amount)+' ج':'-'+fmt(e.amount)+' ج')))}</td>
       <td class="${balC}">${typeof e.balance==='number'?fmt(e.balance)+' ج':'—'}</td>
-      <td><span class="emp-tag">👤 ${esc(e.uname)||'—'}</span></td>
+      <td><span class="emp-tag" title="${e.recorded_by ? 'من أكاونت: '+esc(e.uname||'—') : 'قبل نظام الأكواد (اسم الأكاونت)'}">👤 ${esc(entryWho(e))||'—'}</span></td>
       <td style="font-size:.77rem;color:#718096;max-width:150px;">${esc(e.notes)||'—'}</td>
       <td style="text-align:center;">${revBtn}</td>
       <td style="white-space:nowrap;">
@@ -8922,6 +9359,7 @@ function renderOnlineDebtsModalList() {
       (e.company || '').toLowerCase().includes(searchQ) ||
       (e.notes || '').toLowerCase().includes(searchQ) ||
       (e.uname || '').toLowerCase().includes(searchQ) ||
+      (e.recorded_by || '').toLowerCase().includes(searchQ) ||
       String(e.amount).includes(searchQ) ||
       (e.date || '').includes(searchQ)
     );
@@ -9001,7 +9439,7 @@ function renderOnlineDebtsModalList() {
           ${fmt(e.amount)} ج
         </span>
         <span style="font-size:.75rem;color:var(--text2);min-width:75px;white-space:nowrap;">
-          ${esc(e.uname || '—')}
+          ${esc(entryWho(e) || '—')}
         </span>
         <span style="flex:1;color:var(--text1);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(e.notes || '')}">
           ${esc(e.notes || '—')}
@@ -10155,7 +10593,7 @@ function renderSum() {
   if(empEl){
     const emp={};
     sub.forEach(e=>{
-      const n=e.uname||'غير معروف';
+      const n=entryWho(e)||'غير معروف';
       if(!emp[n])emp[n]={cnt:0,rev:0,exp:0,ord:0};
       emp[n].cnt++;
       if(e.type==='ايرادات')emp[n].rev+=e.amount;
@@ -11107,7 +11545,7 @@ async function exportXLSX() {
     if (fUser && e.uid!==fUser)  return false;
     if (fSrch && !(e.company||'').toLowerCase().includes(fSrch)
               && !(e.invoice||'').toLowerCase().includes(fSrch)
-              && !(e.uname||'').toLowerCase().includes(fSrch)) return false;
+              && !(e.uname||'').toLowerCase().includes(fSrch) && !(e.recorded_by||'').toLowerCase().includes(fSrch)) return false;
     if (fPosRev==='yes' && !e.posReviewed) return false;
     if (fPosRev==='no'  &&  e.posReviewed) return false;
     return true;
@@ -11121,7 +11559,8 @@ async function exportXLSX() {
     'الفاتورة / الموظف': e.invoice||'',
     'المبلغ':    e.amount||0,
     'الباقي من العهدة': typeof e.balance==='number'?e.balance:'',
-    'سجله':      e.uname||'',
+    'سجله':      entryWho(e),
+    'الأكاونت':   e.uname||'',
     'ملاحظات':   e.notes||'',
     'مراجعة POS': e.posReviewed?'✅ نعم':'',
   }));
@@ -13923,7 +14362,7 @@ function renderOverseasPaymentsTable(payments) {
         <td style="padding:8px 10px;font-weight:700;color:var(--text1);">${esc(p.date || '—')}</td>
         <td style="padding:8px 10px;font-weight:900;color:#10b981;font-size:0.95rem;">${fmt(amt)} ج</td>
         <td style="padding:8px 10px;color:var(--text2);">${esc(p.notes || p.invoice || 'سداد مطالبة أوفر سيز')}</td>
-        <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(p.uname || p.user || '—')}</td>
+        <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(entryWho(p) || '—')}</td>
         <td style="padding:8px 10px;font-size:0.75rem;color:var(--text3);">${esc(p.time || '—')}</td>
         <td style="padding:8px 10px;text-align:center;">
           ${canDelete ? `<button type="button" class="btn btn-ghost btn-sm" onclick="deleteOverseasPayment('${p.id}')" title="حذف هذا السداد" style="color:#ef4444;padding:2px 6px;">🗑️</button>` : '—'}
@@ -13969,7 +14408,7 @@ function renderOverseasHistoryTable() {
           ${isPay ? '-' : '+'}${fmt(amt)} ج
         </td>
         <td style="padding:8px 10px;color:var(--text2);font-size:0.8rem;">${esc(e.notes || '—')}</td>
-        <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(e.uname || e.user || '—')}</td>
+        <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(entryWho(e) || '—')}</td>
       </tr>
     `;
   }).join('');
@@ -14224,7 +14663,7 @@ function renderOverseasInvoicesTable(invoices) {
         <td style="padding:8px 10px;font-weight:700;color:var(--text2);">${esc(inv.invoice || '—')}</td>
         <td style="padding:8px 10px;font-weight:900;color:#6366f1;font-size:0.95rem;">${fmt(amt)} ج</td>
         <td style="padding:8px 10px;color:var(--text2);font-size:0.82rem;">${esc(inv.notes || '—')}</td>
-        <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(inv.uname || inv.user || '—')}</td>
+        <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(entryWho(inv) || '—')}</td>
         <td style="padding:8px 10px;font-size:0.75rem;color:var(--text3);">${esc(inv.time || '—')}</td>
         <td style="padding:8px 10px;text-align:center;">
           ${canDelete ? `<button type="button" class="btn btn-ghost btn-sm" onclick="deleteOverseasInvoice('${inv.id}')" title="حذف هذه الفاتورة" style="color:#ef4444;padding:2px 6px;">🗑️</button>` : '—'}
@@ -14392,7 +14831,7 @@ function exportOverseasExcel() {
     'التاريخ': p.date || '',
     'المبلغ المسدد': parseFloat(p.amount) || 0,
     'البيان': p.notes || p.invoice || 'سداد مطالبة أوفر سيز',
-    'الموظف': p.uname || p.user || '',
+    'الموظف': entryWho(p),
     'الوقت': p.time || ''
   }));
 
@@ -14405,7 +14844,7 @@ function exportOverseasExcel() {
     'التاريخ': p.date || '',
     'المبلغ المسدد': parseFloat(p.amount) || 0,
     'البيان': p.notes || p.invoice || 'سداد أوفر سيز',
-    'الموظف': p.uname || p.user || '',
+    'الموظف': entryWho(p),
     'الوقت': p.time || ''
   }));
 
@@ -14432,7 +14871,7 @@ function printOverseasStatement() {
       <td style="padding:6px;">${esc(p.date || '—')}</td>
       <td style="text-align:center;padding:6px;font-weight:bold;color:#047857;">${fmt(p.amount)} ج</td>
       <td style="padding:6px;">${esc(p.notes || p.invoice || 'سداد مطالبة')}</td>
-      <td style="padding:6px;">${esc(p.uname || p.user || '—')}</td>
+      <td style="padding:6px;">${esc(entryWho(p) || '—')}</td>
     </tr>
   `).join('');
 
@@ -16429,6 +16868,9 @@ function attRenderAdmin() {
       <div>${empChips||'<span style="color:#a0aec0;font-size:.83rem;">لا يوجد موظفون — أضف اسماً للبدء</span>'}</div>
     </div>
 
+    <!-- 🔑 أكواد الموظفين لتسجيل البنود -->
+    <div class="at-emp-sec" id="empCodesAdminBox" style="border:1.5px solid rgba(91,33,182,.35);margin-top:14px;"></div>
+
     <!-- ⑤ Rate settings -->
     <div class="at-emp-sec" style="border:1.5px solid #fefcbf;margin-top:14px;">
       <div class="at-emp-title">💰 إعدادات الرواتب والأجور (بالساعات أو راتب ثابت)</div>
@@ -16447,6 +16889,7 @@ function attRenderAdmin() {
       </div>
       <div id="attEmpReport"></div>
     </div>` : ''}`;
+  if (isAdm) renderEmpCodesAdmin();
 }
 
 // ── Toggle salary section visibility ──
@@ -16747,6 +17190,7 @@ async function attRemoveEmployee(name) {
   attEmpNames=attEmpNames.filter(n=>n!==name);
   try {
     await sbSetMeta('attendanceEmployees',{names:attEmpNames});
+    await empCodesOnRemove(name); // 🔑 إيقاف كود الموظف
     toast('🗑 تم حذف "'+name+'"');
     renderAttPane();
   } catch(e) {
@@ -16803,6 +17247,7 @@ async function attRenameEmployee(oldName) {
     await sbSetMeta('attendanceRates',      attRates);
     await sbSetMeta('attendanceExtraHours', attExtraHours);
     await sbSetMeta('attendanceIncentives', attIncentives);
+    await empCodesOnRename(oldName, newName); // 🔑 نقل كود الموظف للاسم الجديد
 
     toast(`✅ تمت إعادة التسمية: "${oldName}" → "${newName}"`);
     renderAttPane();
@@ -17202,7 +17647,7 @@ function attShowEmpReport() {
                 </span>
               </td>
               <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(e.notes || '')}">${esc(e.notes || 'حافز تشجيعي')}</td>
-              <td>${esc(e.uname || '—')}</td>
+              <td>${esc(entryWho(e) || '—')}</td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -17224,7 +17669,7 @@ function attShowEmpReport() {
               <td>${e.date}</td>
               <td style="font-size:.78rem;color:var(--text3);">${e.time || '—'}</td>
               <td style="color:#f6ad55;font-weight:900;">${fmt(e.amount)} ج</td>
-              <td>${esc(e.uname || '—')}</td>
+              <td>${esc(entryWho(e) || '—')}</td>
               <td>${esc(e.notes || '—')}</td>
             </tr>
           `).join('')}
@@ -17251,7 +17696,7 @@ function attShowEmpReport() {
               <td style="font-size:.78rem;color:var(--text3);">${e.time || '—'}</td>
               <td style="color:#fc8181;font-weight:900;">${fmt(e.amount)} ج</td>
               <td>${esc(e.notes || e.company || 'خصم')}</td>
-              <td>${esc(e.uname || '—')}</td>
+              <td>${esc(entryWho(e) || '—')}</td>
             </tr>
           `).join('')}
         </tbody>
