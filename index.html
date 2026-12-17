@@ -5538,12 +5538,21 @@ async function loadEmpCodes(force) {
   const v = await sbGetMeta(EMP_CODE_META_KEY, force ? { forceRefresh: true } : {});
   return {
     codes: (v && v.codes && typeof v.codes === 'object') ? { ...v.codes } : {},
-    extra: (v && Array.isArray(v.extra)) ? [...v.extra] : []
+    extra: (v && Array.isArray(v.extra)) ? [...v.extra] : [],
+    // allowed = null معناها كل الموظفين مسموح لهم (قبل ما المدير يحدد)
+    allowed: (v && Array.isArray(v.allowed)) ? [...v.allowed] : null
   };
 }
 
+// هل الموظف ده مسموح له يسجل بنود؟
+function empCodeIsAllowed(data, name) {
+  return !Array.isArray(data.allowed) || data.allowed.includes(name);
+}
+
 async function saveEmpCodes(data) {
-  await sbSetMeta(EMP_CODE_META_KEY, { codes: data.codes || {}, extra: data.extra || [] });
+  const v = { codes: data.codes || {}, extra: data.extra || [] };
+  if (Array.isArray(data.allowed)) v.allowed = data.allowed;
+  await sbSetMeta(EMP_CODE_META_KEY, v);
 }
 
 // كل الأسماء اللي ينفع يبقى لها كود: موظفين الحضور + أسماء إضافية (زي المدير)
@@ -5562,7 +5571,8 @@ async function _empCodeFindByCode(code) {
   const match = d => Object.keys(d.codes).find(n => d.codes[n] && d.codes[n].h === h);
   let data = await loadEmpCodes(false);
   let name = match(data);
-  if (!name) { data = await loadEmpCodes(true); name = match(data); }
+  if (!name || !empCodeIsAllowed(data, name)) { data = await loadEmpCodes(true); name = match(data); }
+  if (name && !empCodeIsAllowed(data, name)) return { blocked: name };
   return name || null;
 }
 
@@ -5600,7 +5610,21 @@ function _openEmpCodeModal(label) {
             <button type="button" id="ecOk" style="flex:1;padding:10px;background:#2f855a;color:#fff;border:none;border-radius:10px;font-weight:900;cursor:pointer;">تسجيل ✔</button>
             <button type="button" id="ecCancel" style="padding:10px 14px;background:#edf2f7;color:#4a5568;border:none;border-radius:10px;font-weight:800;cursor:pointer;">إلغاء</button>
           </div>
-          <div style="text-align:center;margin-top:12px;"><a href="#" id="ecFirst" style="font-size:.82rem;color:#5b21b6;font-weight:800;">أول مرة؟ اعمل كودك</a></div>
+          <div style="display:flex;justify-content:space-between;margin-top:12px;">
+            <a href="#" id="ecFirst" style="font-size:.82rem;color:#5b21b6;font-weight:800;">أول مرة؟ اعمل كودك</a>
+            <a href="#" id="ecChangeLink" style="font-size:.82rem;color:#2b6cb0;font-weight:800;">🔄 غيّر كودك</a>
+          </div>
+        </div>
+        <div id="ecChange" style="display:none;">
+          <div style="font-weight:900;font-size:1.05rem;margin-bottom:10px;">🔄 غيّر كودك</div>
+          <input id="ecOld" type="tel" inputmode="numeric" autocomplete="off" maxlength="${EMP_CODE_LEN}" placeholder="كودك القديم" style="${inpCss}font-size:1.3rem;margin-bottom:8px;">
+          <input id="ecChg1" type="tel" inputmode="numeric" autocomplete="off" maxlength="${EMP_CODE_LEN}" placeholder="الكود الجديد" style="${inpCss}font-size:1.3rem;margin-bottom:8px;">
+          <input id="ecChg2" type="tel" inputmode="numeric" autocomplete="off" maxlength="${EMP_CODE_LEN}" placeholder="الجديد تاني" style="${inpCss}font-size:1.3rem;">
+          <div id="ecChgErr" style="min-height:20px;color:#c53030;font-size:.82rem;font-weight:700;margin-top:8px;text-align:center;"></div>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button type="button" id="ecChgOk" style="flex:1;padding:10px;background:#2b6cb0;color:#fff;border:none;border-radius:10px;font-weight:900;cursor:pointer;">غيّر الكود ✔</button>
+            <button type="button" id="ecChgBack" style="padding:10px 14px;background:#edf2f7;color:#4a5568;border:none;border-radius:10px;font-weight:800;cursor:pointer;">رجوع</button>
+          </div>
         </div>
         <div id="ecSetup" style="display:none;">
           <div style="font-weight:900;font-size:1.05rem;margin-bottom:10px;">🆕 اعمل كودك</div>
@@ -5620,7 +5644,7 @@ function _openEmpCodeModal(label) {
     const inp = $('ecInput'), err = $('ecErr');
     let busy = false;
     const onlyDigits = el => el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, EMP_CODE_LEN); });
-    [inp, $('ecNew1'), $('ecNew2')].forEach(onlyDigits);
+    [inp, $('ecNew1'), $('ecNew2'), $('ecOld'), $('ecChg1'), $('ecChg2')].forEach(onlyDigits);
 
     const finish = who => {
       document.removeEventListener('keydown', onEsc, true);
@@ -5640,6 +5664,11 @@ function _openEmpCodeModal(label) {
       busy = true; err.textContent = '⏳';
       try {
         const name = await _empCodeFindByCode(code);
+        if (name && name.blocked) {
+          err.textContent = '🚫 ' + name.blocked + ' مش مسموح له يسجل بنود — كلم المدير';
+          inp.value = ''; inp.focus();
+          return;
+        }
         if (name) {
           localStorage.removeItem('asafra_empcode_fails');
           finish({ name });
@@ -5673,10 +5702,10 @@ function _openEmpCodeModal(label) {
       sel.innerHTML = '<option value="">⏳ جاري التحميل...</option>';
       try {
         const data = await loadEmpCodes(true);
-        const free = (await empCodeAllNames(data)).filter(n => !(data.codes[n] && data.codes[n].h));
+        const free = (await empCodeAllNames(data)).filter(n => empCodeIsAllowed(data, n) && !(data.codes[n] && data.codes[n].h));
         sel.innerHTML = free.length
           ? '<option value="">— اختار اسمك —</option>' + free.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
-          : '<option value="">كل الموظفين عاملين أكواد — كلم المدير</option>';
+          : '<option value="">مفيش أسماء متاحة — كلم المدير</option>';
       } catch (er) { sel.innerHTML = '<option value="">❌ مقدرناش نحمل الأسماء</option>'; }
     };
     $('ecSetBack').onclick = () => { $('ecSetup').style.display = 'none'; $('ecMain').style.display = ''; inp.focus(); };
@@ -5692,6 +5721,7 @@ function _openEmpCodeModal(label) {
       try {
         const data = await loadEmpCodes(true);
         if (data.codes[name] && data.codes[name].h) { se.textContent = 'الاسم ده عامل كود قبل كده — كلم المدير لو نسيته'; return; }
+        if (!empCodeIsAllowed(data, name)) { se.textContent = 'الاسم ده مش مسموح له يسجل بنود — كلم المدير'; return; }
         const h = await _empCodeHash(c1);
         if (Object.keys(data.codes).some(n => data.codes[n] && data.codes[n].h === h)) {
           se.textContent = 'الكود ده مستخدم — اختار كود تاني'; $('ecNew1').value = ''; $('ecNew2').value = ''; $('ecNew1').focus(); return;
@@ -5707,6 +5737,60 @@ function _openEmpCodeModal(label) {
     $('ecSetOk').onclick = setupSubmit;
     $('ecNew2').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); setupSubmit(); } });
     $('ecNew1').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('ecNew2').focus(); } });
+
+    // ── الموظف يغير كوده بنفسه: الكود القديم + الجديد مرتين ──
+    $('ecChangeLink').onclick = e => {
+      e.preventDefault();
+      $('ecMain').style.display = 'none';
+      $('ecChange').style.display = '';
+      setTimeout(() => $('ecOld').focus(), 30);
+    };
+    $('ecChgBack').onclick = () => { $('ecChange').style.display = 'none'; $('ecMain').style.display = ''; inp.focus(); };
+    const changeSubmit = async () => {
+      if (busy) return;
+      const ce = $('ecChgErr');
+      const left = _empCodeLockLeft();
+      if (left > 0) { ce.textContent = `⛔ اتكتب كود غلط كتير — استنى ${Math.ceil(left / 1000)} ثانية`; return; }
+      const old = $('ecOld').value.trim(), c1 = $('ecChg1').value.trim(), c2 = $('ecChg2').value.trim();
+      if (old.length !== EMP_CODE_LEN || c1.length !== EMP_CODE_LEN) { ce.textContent = `الكود ${EMP_CODE_LEN} أرقام`; return; }
+      if (c1 !== c2) { ce.textContent = 'الكود الجديد مش زي بعض في المرتين'; $('ecChg2').value = ''; $('ecChg2').focus(); return; }
+      if (c1 === old) { ce.textContent = 'الكود الجديد هو نفس القديم'; return; }
+      busy = true; ce.textContent = '⏳';
+      try {
+        const data = await loadEmpCodes(true);
+        const hOld = await _empCodeHash(old), hNew = await _empCodeHash(c1);
+        const name = Object.keys(data.codes).find(n => data.codes[n] && data.codes[n].h === hOld);
+        if (!name) {
+          const fails = (parseInt(localStorage.getItem('asafra_empcode_fails') || '0', 10) || 0) + 1;
+          if (fails >= EMP_CODE_MAX_TRIES) {
+            localStorage.setItem('asafra_empcode_lock', String(Date.now() + EMP_CODE_LOCK_MS));
+            localStorage.removeItem('asafra_empcode_fails');
+            ce.textContent = '⛔ كود غلط 5 مرات — استنى دقيقة';
+          } else {
+            localStorage.setItem('asafra_empcode_fails', String(fails));
+            ce.textContent = '❌ الكود القديم غلط';
+          }
+          $('ecOld').value = ''; $('ecOld').focus();
+          return;
+        }
+        localStorage.removeItem('asafra_empcode_fails');
+        if (!empCodeIsAllowed(data, name)) { ce.textContent = '🚫 ' + name + ' مش مسموح له يسجل بنود — كلم المدير'; return; }
+        if (Object.keys(data.codes).some(n => n !== name && data.codes[n] && data.codes[n].h === hNew)) {
+          ce.textContent = 'الكود ده مستخدم — اختار كود تاني'; $('ecChg1').value = ''; $('ecChg2').value = ''; $('ecChg1').focus(); return;
+        }
+        data.codes[name] = { h: hNew, at: new Date().toISOString(), by: 'self-change' };
+        await saveEmpCodes(data);
+        toast('✅ اتغير كودك يا ' + name);
+        $('ecChange').style.display = 'none'; $('ecMain').style.display = '';
+        inp.value = ''; err.textContent = '✅ اتغير الكود — اكتب الكود الجديد عشان تسجل'; inp.focus();
+      } catch (er) {
+        ce.textContent = '❌ مقدرناش نغير الكود: ' + (er && er.message ? er.message : 'اتأكد من النت');
+      } finally { busy = false; }
+    };
+    $('ecChgOk').onclick = changeSubmit;
+    $('ecOld').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('ecChg1').focus(); } });
+    $('ecChg1').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('ecChg2').focus(); } });
+    $('ecChg2').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); changeSubmit(); } });
 
     setTimeout(() => inp.focus(), 30);
   });
@@ -5802,10 +5886,12 @@ async function renderEmpCodesAdmin() {
   const rows = names.map(n => {
     const has = !!(data.codes[n] && data.codes[n].h);
     const isExtra = (data.extra || []).includes(n);
+    const ok = empCodeIsAllowed(data, n);
     return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid rgba(160,174,192,.25);flex-wrap:wrap;">
       <div style="font-weight:800;">${esc(n)}${isExtra ? ' <span style="font-size:.72rem;color:#718096;">(مش في الحضور)</span>' : ''}</div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <span style="font-size:.78rem;font-weight:800;color:${has ? '#2f855a' : '#c05621'};">${has ? '✅ عامل كود' : '⏳ لسه'}</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-xs" onclick="empCodeAdminToggleAllowed('${esc(n)}')" title="اضغط للتغيير" style="font-size:.74rem;padding:3px 9px;font-weight:800;${ok ? 'background:rgba(47,133,90,.15);color:#2f855a;border:1px solid #2f855a;' : 'background:rgba(197,48,48,.1);color:#c53030;border:1px solid #c53030;'}">${ok ? '✅ يسجل بنود' : '🚫 مش بيسجل'}</button>
+        <span style="font-size:.78rem;font-weight:800;color:${has ? '#2f855a' : '#c05621'};">${has ? '🔑 عامل كود' : '⏳ لسه'}</span>
         <button class="btn btn-xs" onclick="empCodeAdminSet('${esc(n)}')" style="font-size:.74rem;padding:3px 9px;">🔑 ${has ? 'غيّر' : 'حط'} كود</button>
         ${has ? `<button class="btn btn-xs" onclick="empCodeAdminReset('${esc(n)}')" style="font-size:.74rem;padding:3px 9px;color:#c53030;">🗑 امسح الكود</button>` : ''}
         ${isExtra ? `<button class="btn btn-xs" onclick="empCodeAdminRemoveExtra('${esc(n)}')" style="font-size:.74rem;padding:3px 9px;color:#c53030;">✖</button>` : ''}
@@ -5815,7 +5901,7 @@ async function renderEmpCodesAdmin() {
   box.innerHTML = `
     <div class="at-emp-title">🔑 أكواد الموظفين لتسجيل البنود</div>
     ${ready ? '' : '<div style="background:rgba(229,62,62,.12);color:#c53030;border-radius:8px;padding:8px;font-size:.8rem;font-weight:800;margin-bottom:8px;">⚠️ الخاصية لسه مقفولة: لازم ملف employee_codes_migration.sql يتشغل في Supabase الأول.</div>'}
-    <div style="font-size:.78rem;color:#718096;margin-bottom:8px;">الأكواد متشفرة ومحدش يقدر يشوفها. الموظف يعمل كوده بنفسه أول مرة من "أول مرة؟ اعمل كودك"، ولو نسيه امسحه هنا يعمل غيره أو حطله واحد جديد.</div>
+    <div style="font-size:.78rem;color:#718096;margin-bottom:8px;">اضغط على "✅ يسجل بنود / 🚫 مش بيسجل" عشان تحدد مين يقدر يسجل. اللي مش بيسجل مش هيظهر في "أول مرة؟" وكوده مش هيشتغل. الأكواد متشفرة ومحدش يقدر يشوفها. الموظف يعمل كوده بنفسه أول مرة من "أول مرة؟ اعمل كودك"، ولو نسيه امسحه هنا يعمل غيره أو حطله واحد جديد.</div>
     <div>${rows || '<div style="font-size:.82rem;color:#a0aec0;">مفيش موظفين</div>'}</div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
       <input type="text" class="fel" id="empCodeExtraName" placeholder="اسم مش في الحضور (زي المدير)" style="flex:1;min-width:160px;">
@@ -5832,8 +5918,21 @@ async function empCodeAdminSet(name) {
     const h = await _empCodeHash(c1);
     if (Object.keys(data.codes).some(n => n !== name && data.codes[n] && data.codes[n].h === h)) { toast('⚠️ الكود ده مستخدم لموظف تاني — اختار غيره', false); return; }
     data.codes[name] = { h, at: new Date().toISOString(), by: 'admin' };
+    if (Array.isArray(data.allowed) && !data.allowed.includes(name)) data.allowed.push(name);
     await saveEmpCodes(data);
     toast(`✅ اتحفظ كود "${name}" — بلغه بيه`);
+    renderEmpCodesAdmin();
+  } catch (e) { toast('❌ ' + arErr(e), false); }
+}
+
+async function empCodeAdminToggleAllowed(name) {
+  try {
+    const data = await loadEmpCodes(true);
+    if (!Array.isArray(data.allowed)) data.allowed = await empCodeAllNames(data); // أول مرة: كله مسموح
+    if (data.allowed.includes(name)) data.allowed = data.allowed.filter(n => n !== name);
+    else data.allowed.push(name);
+    await saveEmpCodes(data);
+    toast(data.allowed.includes(name) ? `✅ "${name}" يقدر يسجل بنود` : `🚫 "${name}" مش هيقدر يسجل بنود`);
     renderEmpCodesAdmin();
   } catch (e) { toast('❌ ' + arErr(e), false); }
 }
@@ -5857,6 +5956,7 @@ async function empCodeAdminAddExtra() {
     const data = await loadEmpCodes(true);
     if ((await empCodeAllNames(data)).includes(name)) { toast('⚠️ الاسم موجود بالفعل', false); return; }
     data.extra.push(name);
+    if (Array.isArray(data.allowed) && !data.allowed.includes(name)) data.allowed.push(name);
     await saveEmpCodes(data);
     renderEmpCodesAdmin();
   } catch (e) { toast('❌ ' + arErr(e), false); }
@@ -5867,6 +5967,7 @@ async function empCodeAdminRemoveExtra(name) {
   try {
     const data = await loadEmpCodes(true);
     data.extra = data.extra.filter(n => n !== name);
+    if (Array.isArray(data.allowed)) data.allowed = data.allowed.filter(n => n !== name);
     delete data.codes[name];
     await saveEmpCodes(data);
     renderEmpCodesAdmin();
@@ -5877,17 +5978,20 @@ async function empCodeAdminRemoveExtra(name) {
 async function empCodesOnRename(oldName, newName) {
   try {
     const data = await loadEmpCodes(true);
-    if (!data.codes[oldName]) return;
-    data.codes[newName] = data.codes[oldName];
-    delete data.codes[oldName];
+    const inAllowed = Array.isArray(data.allowed) && data.allowed.includes(oldName);
+    if (!data.codes[oldName] && !inAllowed) return;
+    if (data.codes[oldName]) { data.codes[newName] = data.codes[oldName]; delete data.codes[oldName]; }
+    if (inAllowed) data.allowed = data.allowed.map(n => n === oldName ? newName : n);
     await saveEmpCodes(data);
   } catch (e) { console.warn('empCodesOnRename:', e); }
 }
 async function empCodesOnRemove(name) {
   try {
     const data = await loadEmpCodes(true);
-    if (!data.codes[name]) return;
+    const inAllowed = Array.isArray(data.allowed) && data.allowed.includes(name);
+    if (!data.codes[name] && !inAllowed) return;
     delete data.codes[name];
+    if (inAllowed) data.allowed = data.allowed.filter(n => n !== name);
     await saveEmpCodes(data);
   } catch (e) { console.warn('empCodesOnRemove:', e); }
 }
