@@ -8337,10 +8337,13 @@ async function saveEdit() {
       finalNotes = (finalNotes ? finalNotes + ' ' : '') + '[مع الراتب - معتمد من المدير]';
     }
 
-    const {error: updErr} = await sb.from('entries').update({
-      date, type, company:co, invoice:inv, amount:amt, notes:finalNotes, balance: finalBal
-    }).eq('id', id);
+    const _editPayload = { date, type, company:co, invoice:inv, amount:amt, notes:finalNotes, balance: finalBal };
+    // 🔑 البند المعدَّل يتسجل باسم صاحب الكود اللي عدّله
+    const _editor = window._activeRecorder && window._activeRecorder.name;
+    if (_editor) { _editPayload.recorded_by = _editor; _editPayload.edited_by = _editor; }
+    const {error: updErr} = await sb.from('entries').update(_editPayload).eq('id', id);
     if (updErr) throw updErr;
+    if (_editor && existingEntry) { existingEntry.recorded_by = _editor; existingEntry.edited_by = _editor; }
 
     if (diff !== 0) {
       await sbUpdateBalance(diff);
