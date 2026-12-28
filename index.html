@@ -9200,7 +9200,8 @@ function renderAll() {
   // ── Summary bar (all filtered, not just current page) ──
   const sumEl = document.getElementById('allSummary');
   if (sumEl) {
-    const rev  = filtered.filter(e=>e.type==='ايرادات').reduce((s,e)=>s+(e.amount||0),0);
+    const rev  = filtered.filter(isSaleEntry).reduce((s,e)=>s+(e.amount||0),0);
+    const setl = filtered.filter(isOnlineSettle).reduce((s,e)=>s+(e.amount||0),0);
     const exp  = filtered.filter(e=>e.type==='مصاريف').reduce((s,e)=>s+(e.amount||0),0);
     const ord  = filtered.filter(e=>e.type==='طلبيات' && !isOverseasInvoice(e)).reduce((s,e)=>s+(e.amount||0),0);
     const osInvs = filtered.filter(e=>isOverseasInvoice(e)).reduce((s,e)=>s+(e.amount||0),0);
@@ -9208,11 +9209,12 @@ function renderAll() {
     const asst = filtered.filter(e=>e.type==='اصول ثابتة').reduce((s,e)=>s+(e.amount||0),0);
     const dhm  = filtered.filter(e=>e.type==='ذمم اونلاين').reduce((s,e)=>s+(e.amount||0),0);
     const dhmP = filtered.filter(e=>e.type==='ذمم اونلاين'&&!isSettled(e)).reduce((s,e)=>s+(e.amount||0),0);
-    const net  = rev - exp - ord - prft - asst - dhm;
+    const net  = rev + setl - exp - ord - prft - asst - dhm;
     // build items dynamically — only show types that exist in filtered
     const items = [];
     items.push(`<span class="all-summary-item"><span class="all-summary-lbl">📋 الإجمالي:</span><span class="all-summary-val c-b">${tot} قيد</span></span>`);
     if (rev)  items.push(`<span class="all-summary-sep">|</span><span class="all-summary-item"><span class="all-summary-lbl">📥 إيرادات:</span><span class="all-summary-val c-g">+${fmt(rev)} ج</span></span>`);
+    if (setl) items.push(`<span class="all-summary-sep">|</span><span class="all-summary-item" title="فلوس أونلاين رجعت للعهدة، ومحسوبة قبل كده جوه الشيفت"><span class="all-summary-lbl">🔄 تسوية أونلاين:</span><span class="all-summary-val c-g">+${fmt(setl)} ج</span></span>`);
     if (exp)  items.push(`<span class="all-summary-sep">|</span><span class="all-summary-item"><span class="all-summary-lbl">📤 مصاريف:</span><span class="all-summary-val c-r">-${fmt(exp)} ج</span></span>`);
     if (ord)  items.push(`<span class="all-summary-sep">|</span><span class="all-summary-item"><span class="all-summary-lbl">📦 طلبيات:</span><span class="all-summary-val c-o">-${fmt(ord)} ج</span></span>`);
     if (osInvs) items.push(`<span class="all-summary-sep">|</span><span class="all-summary-item" title="فواتير بضاعة آجلة لأوفر سيز (لا تمس الخزينة)"><span class="all-summary-lbl">📦 بضاعة آجلة:</span><span class="all-summary-val" style="color:#6366f1;">${fmt(osInvs)} ج (آجل)</span></span>`);
@@ -9356,13 +9358,15 @@ function renderMy() {
   if (!slice.length){ h.innerHTML=dayLabel+'<div class="nd"><div class="nd-i">📭</div><p>لا توجد حركات</p></div>'; p.innerHTML=''; return; }
 
   // ── ملخص أرقام ──
-  const _myR  = filtered.filter(e=>e.type==='ايرادات').reduce((s,e)=>s+(e.amount||0),0);
+  const _mySt = filtered.filter(isOnlineSettle).reduce((s,e)=>s+(e.amount||0),0);
+  const _myR  = filtered.filter(isSaleEntry).reduce((s,e)=>s+(e.amount||0),0);
   const _myX  = filtered.filter(e=>e.type==='مصاريف').reduce((s,e)=>s+(e.amount||0),0);
   const _myO  = filtered.filter(e=>e.type==='طلبيات').reduce((s,e)=>s+(e.amount||0),0);
   const _myDh = filtered.filter(e=>e.type==='ذمم اونلاين').reduce((s,e)=>s+(e.amount||0),0);
   const _myDhP= filtered.filter(e=>e.type==='ذمم اونلاين'&&!isSettled(e)).reduce((s,e)=>s+(e.amount||0),0);
   const _mySum = [
     `<span style="color:#48bb78;font-weight:700;">📥 ${fmt(_myR)} ج</span>`,
+    _mySt?`<span style="color:#48bb78;">🔄 تسوية ${fmt(_mySt)} ج</span>`:'',
     _myX?`<span style="color:#fc8181;">📤 ${fmt(_myX)} ج</span>`:'',
     _myO?`<span style="color:#63b3ed;">📦 ${fmt(_myO)} ج</span>`:'',
     _myDh?`<span style="color:#b794f4;">⏳ ${fmt(_myDhP)} ج معلق${_myDhP!==_myDh?' / '+fmt(_myDh)+' إجمالي':''}</span>`:''
@@ -9495,7 +9499,7 @@ function renderOnlineDebtsModalList() {
   const wTot = allWallets.reduce((s, e) => s + (parseFloat(e.amount)||0), 0);
   const wPend = allWallets.filter(e => !isSettled(e)).reduce((s, e) => s + (parseFloat(e.amount)||0), 0);
   const wSet = Math.max(0, wTot - wPend);
-  const totalRev = entries.filter(e => e.type === 'ايرادات' && !e.deleted).reduce((s, e) => s + (parseFloat(e.amount)||0), 0);
+  const totalRev = entries.filter(e => isSaleEntry(e) && !e.deleted).reduce((s, e) => s + (parseFloat(e.amount)||0), 0);
   const wShare = totalRev > 0 ? (wTot / totalRev * 100).toFixed(1) : 0;
 
   if (elStatTotal) elStatTotal.textContent = `${fmt(wTot)} ج`;
@@ -9606,7 +9610,7 @@ function updateOnlineDebtsHeader() {
   const allWalletTotal = allWalletEntries.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
   const curMonth = td.slice(0, 7);
   const monthWalletTotal = allWalletEntries.filter(e => e.date?.startsWith(curMonth)).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
-  const monthRevs = entries.filter(e => e.date?.startsWith(curMonth) && e.type === 'ايرادات' && !e.deleted).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+  const monthRevs = entries.filter(e => e.date?.startsWith(curMonth) && isSaleEntry(e) && !e.deleted).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
   const walletPct = monthRevs > 0 ? ((monthWalletTotal / monthRevs) * 100).toFixed(1) : (allWalletTotal > 0 ? '100' : '0');
 
   if (elWalletTotal) {
@@ -9690,7 +9694,8 @@ function updateOnlineDebtsHeader() {
 function updToday() {
   const td = todayStr();
   const ts = entries.filter(e=>e.date===td);
-  const r=ts.filter(e=>e.type==='ايرادات').reduce((s,e)=>s+e.amount,0);
+  const r=ts.filter(isSaleEntry).reduce((s,e)=>s+e.amount,0);
+  const st=ts.filter(isOnlineSettle).reduce((s,e)=>s+e.amount,0);
   const x=ts.filter(e=>e.type==='مصاريف').reduce((s,e)=>s+e.amount,0);
   const o=ts.filter(e=>e.type==='طلبيات' && !isOverseasInvoice(e)).reduce((s,e)=>s+e.amount,0);
   const p=ts.filter(e=>e.type==='ارباح').reduce((s,e)=>s+e.amount,0);
@@ -9699,7 +9704,7 @@ function updToday() {
   document.getElementById('tRev').textContent=fmt(r);
   document.getElementById('tExp').textContent=fmt(x);
   document.getElementById('tOrd').textContent=fmt(o);
-  document.getElementById('tNet').textContent=fmt(r-x-o-p-a-dh);
+  document.getElementById('tNet').textContent=fmt(r+st-x-o-p-a-dh);
 
   // ── تحديث محفظة اليوم ونسبتها في شريط اليوم ──
   const todayWallet = ts.filter(e => e.type === 'ذمم اونلاين' && !e.deleted && ((e.company||'').includes('محفظة') || !(e.company||'').includes('انستا'))).reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
@@ -9784,7 +9789,7 @@ function renderTopMonthlySalesChart() {
 
   // استخراج فواتير وإيرادات المبيعات الفعلية للشهر الحالي واستبعاد الإيداعات
   const monthEntries = entries.filter(e => {
-    if (e.deleted || e.type !== 'ايرادات') return false;
+    if (e.deleted || !isSaleEntry(e)) return false;
     if (!e.date || !e.date.startsWith(currentMonth)) return false;
     const co = (e.company || '').trim();
     if (co.includes('ايداع') || co.includes('بداية العهدة') || co.includes('رصيد افتتاحي')) return false;
@@ -10237,7 +10242,7 @@ function renderTargetAchievement(sub, prev) {
   const fmt = n => n.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
   
   // حساب الإيرادات الفعلية
-  const actualRevenue = sub.filter(e => e.type === 'ايرادات').reduce((s, e) => s + e.amount, 0);
+  const actualRevenue = sub.filter(isSaleEntry).reduce((s, e) => s + e.amount, 0);
   
   // عدد الأيام الفعلية (أيام العمل اللي فيها قيود)
   const activeDays = [...new Set(sub.map(e => e.date).filter(Boolean))].length || 1;
@@ -10318,7 +10323,8 @@ function renderSum() {
   const prev = getPrevEntries();
 
   // ── Aggregates ──
-  const r  = sub.filter(e=>e.type==='ايرادات').reduce((s,e)=>s+e.amount,0);
+  const r  = sub.filter(isSaleEntry).reduce((s,e)=>s+e.amount,0);
+  const st = sub.filter(isOnlineSettle).reduce((s,e)=>s+e.amount,0);
   const x  = sub.filter(e=>e.type==='مصاريف').reduce((s,e)=>s+e.amount,0);
   const o  = sub.filter(e=>e.type==='طلبيات').reduce((s,e)=>s+e.amount,0);
   const p  = sub.filter(e=>e.type==='ارباح').reduce((s,e)=>s+e.amount,0);
@@ -10326,7 +10332,7 @@ function renderSum() {
   const dh = sub.filter(e=>e.type==='ذمم اونلاين').reduce((s,e)=>s+e.amount,0);
   const dhPending = sub.filter(e=>e.type==='ذمم اونلاين'&&!isSettled(e)).reduce((s,e)=>s+e.amount,0);
   const totalOut = x+o+p+a+dh;
-  const net  = r-totalOut;
+  const net  = r+st-totalOut; // الكاش بيشمل التسوية
   const margin = r>0 ? (r-x-o)/r*100 : 0;  // هامش الكاش = (إيرادات - مصاريف - طلبيات) / إيرادات
   const ordCnt = sub.filter(e=>e.type==='طلبيات').length;
   const avgOrd = ordCnt>0 ? o/ordCnt : 0;
@@ -10368,13 +10374,14 @@ function renderSum() {
   const realProfit  = hasBalData ? (r - (realCOGS||0) - x) : null;
   const realMargin  = hasBalData && r > 0 ? (realProfit / r * 100) : null;
 
-  const pr = prev.filter(e=>e.type==='ايرادات').reduce((s,e)=>s+e.amount,0);
+  const pr = prev.filter(isSaleEntry).reduce((s,e)=>s+e.amount,0);
+  const pst= prev.filter(isOnlineSettle).reduce((s,e)=>s+e.amount,0);
   const px = prev.filter(e=>e.type==='مصاريف').reduce((s,e)=>s+e.amount,0);
   const po = prev.filter(e=>e.type==='طلبيات').reduce((s,e)=>s+e.amount,0);
   const pp = prev.filter(e=>e.type==='ارباح').reduce((s,e)=>s+e.amount,0);
   const pa = prev.filter(e=>e.type==='اصول ثابتة').reduce((s,e)=>s+e.amount,0);
   const pdh= prev.filter(e=>e.type==='ذمم اونلاين').reduce((s,e)=>s+e.amount,0);
-  const pnet = pr-px-po-pp-pa-pdh;
+  const pnet = pr+pst-px-po-pp-pa-pdh;
 
   function delta(cur,prv){
     if(!prv) return '<span class="d-na">لا يوجد مقارنة</span>';
@@ -10389,7 +10396,7 @@ function renderSum() {
     <div class="dkpi dkpi-g">
       <div class="dkpi-lbl">📈 إجمالي الإيرادات</div>
       <div class="dkpi-val">${fmt(r)}<span class="dkpi-unit"> ج</span></div>
-      <div class="dkpi-delta">${delta(r,pr)}</div>
+      <div class="dkpi-delta">${delta(r,pr)}${st>0?`<span style="display:block;font-size:.72rem;color:var(--text3);margin-top:2px;">غير ${fmt(st)} ج تسوية أونلاين رجعت للعهدة</span>`:''}</div>
     </div>
     <div class="dkpi dkpi-r">
       <div class="dkpi-lbl">💸 إجمالي المصاريف</div>
@@ -10534,7 +10541,7 @@ function renderSum() {
   sub.forEach(e=>{
     if(!e.date)return;
     if(!dm[e.date])dm[e.date]={r:0,x:0,o:0,a:0,dh:0};
-    if(e.type==='ايرادات')dm[e.date].r+=e.amount;
+    if(isSaleEntry(e))dm[e.date].r+=e.amount;
     else if(e.type==='اصول ثابتة')dm[e.date].a+=e.amount;
     else if(e.type==='مصاريف')dm[e.date].x+=e.amount;
     else if(e.type==='طلبيات')dm[e.date].o+=e.amount;
@@ -10600,7 +10607,7 @@ function renderSum() {
   const moTrendC=document.getElementById('moTrendC');
   if(moTrendC){
     const last6=mos.slice(0,6).reverse();
-    const moR=last6.map(m=>entries.filter(e=>e.date?.startsWith(m)&&e.type==='ايرادات').reduce((s,e)=>s+e.amount,0));
+    const moR=last6.map(m=>entries.filter(e=>e.date?.startsWith(m)&&isSaleEntry(e)).reduce((s,e)=>s+e.amount,0));
     const moX=last6.map(m=>entries.filter(e=>e.date?.startsWith(m)&&e.type==='مصاريف').reduce((s,e)=>s+e.amount,0));
     const moO=last6.map(m=>entries.filter(e=>e.date?.startsWith(m)&&e.type==='طلبيات').reduce((s,e)=>s+e.amount,0));
     const moA=last6.map(m=>entries.filter(e=>e.date?.startsWith(m)&&e.type==='اصول ثابتة').reduce((s,e)=>s+e.amount,0));
@@ -10624,23 +10631,24 @@ function renderSum() {
     const last6=mos.slice(0,6).reverse();
     if(!last6.length){plEl.innerHTML='<div class="nd">لا توجد بيانات كافية</div>'; }
     else {
-      let totR2=0,totX2=0,totO2=0,totP2=0,totA2=0,totDh2=0;
+      let totR2=0,totS2=0,totX2=0,totO2=0,totP2=0,totA2=0,totDh2=0;
       const rows=last6.map(m=>{
-        const mR=entries.filter(e=>e.date?.startsWith(m)&&e.type==='ايرادات').reduce((s,e)=>s+e.amount,0);
+        const mR=entries.filter(e=>e.date?.startsWith(m)&&isSaleEntry(e)).reduce((s,e)=>s+e.amount,0);
+        const mS=entries.filter(e=>e.date?.startsWith(m)&&isOnlineSettle(e)).reduce((s,e)=>s+e.amount,0);
         const mX=entries.filter(e=>e.date?.startsWith(m)&&e.type==='مصاريف').reduce((s,e)=>s+e.amount,0);
         const mO=entries.filter(e=>e.date?.startsWith(m)&&e.type==='طلبيات').reduce((s,e)=>s+e.amount,0);
         const mP=entries.filter(e=>e.date?.startsWith(m)&&e.type==='ارباح').reduce((s,e)=>s+e.amount,0);
         const mA=entries.filter(e=>e.date?.startsWith(m)&&e.type==='اصول ثابتة').reduce((s,e)=>s+e.amount,0);
         const mDh=entries.filter(e=>e.date?.startsWith(m)&&e.type==='ذمم اونلاين').reduce((s,e)=>s+e.amount,0);
         const mDhP=entries.filter(e=>e.date?.startsWith(m)&&e.type==='ذمم اونلاين'&&!isSettled(e)).reduce((s,e)=>s+e.amount,0);
-        const mN=mR-mX-mO-mP-mA-mDh;
+        const mN=mR+mS-mX-mO-mP-mA-mDh;
         const mCashNet=mR-mX-mO; // هامش الكاش بدون السحوبات والأصول والذمم
         const mG=mR>0?(mCashNet/mR*100).toFixed(1):'—';
-        totR2+=mR; totX2+=mX; totO2+=mO; totP2+=mP; totA2+=mA; totDh2+=mDh;
+        totR2+=mR; totS2+=mS; totX2+=mX; totO2+=mO; totP2+=mP; totA2+=mA; totDh2+=mDh;
         const[y,mo]=m.split('-');
         return `<tr>
           <td><strong>${MONTHS[+mo-1]} ${y}</strong></td>
-          <td class="pl-pos">${fmt(mR)} ج</td>
+          <td class="pl-pos">${fmt(mR)} ج${mS>0?`<div style="font-size:.7rem;font-weight:600;color:var(--text3);">+ تسوية ${fmt(mS)}</div>`:''}</td>
           <td class="pl-neg">${fmt(mX)} ج</td>
           <td class="pl-neg">${fmt(mO)} ج</td>
           <td class="pl-neg">${fmt(mP)} ج</td>
@@ -10649,7 +10657,7 @@ function renderSum() {
           <td class="${mN>=0?'pl-pos':'pl-neg'}">${fmt(mN)} ج</td>
           <td style="color:${mN>=0?'#5b21b6':'#c53030'};font-weight:700;">${mG!=='—'?mG+'%':'—'}</td></tr>`;
       });
-      const tN=totR2-totX2-totO2-totP2-totA2-totDh2;
+      const tN=totR2+totS2-totX2-totO2-totP2-totA2-totDh2;
       const tCashNet=totR2-totX2-totO2; // هامش الكاش بدون السحوبات
       const tG=totR2>0?(tCashNet/totR2*100).toFixed(1):'—';
       plEl.innerHTML=`<table class="pl-tbl"><thead><tr>
@@ -10657,7 +10665,7 @@ function renderSum() {
       </tr></thead><tbody>${rows.join('')}
       <tr class="pl-tot">
         <td>📊 الإجمالي</td>
-        <td class="pl-pos">${fmt(totR2)} ج</td>
+        <td class="pl-pos">${fmt(totR2)} ج${totS2>0?`<div style="font-size:.7rem;font-weight:600;color:var(--text3);">+ تسوية ${fmt(totS2)}</div>`:''}</td>
         <td class="pl-neg">${fmt(totX2)} ج</td>
         <td class="pl-neg">${fmt(totO2)} ج</td>
         <td class="pl-neg">${fmt(totP2)} ج</td>
@@ -10703,7 +10711,7 @@ function renderSum() {
       const n=entryWho(e)||'غير معروف';
       if(!emp[n])emp[n]={cnt:0,rev:0,exp:0,ord:0};
       emp[n].cnt++;
-      if(e.type==='ايرادات')emp[n].rev+=e.amount;
+      if(isSaleEntry(e))emp[n].rev+=e.amount;
       else if(e.type==='مصاريف')emp[n].exp+=e.amount;
       else if(e.type==='طلبيات')emp[n].ord+=e.amount;
     });
@@ -12144,6 +12152,9 @@ function syncBusinessDayUI() {
   }
 }
 function bCls(t){ return {ايرادات:'br',مصاريف:'be',طلبيات:'bo',ارباح:'bp','اصول ثابتة':'ba','ذمم اونلاين':'bd',خصومات:'b-disc'}[t]||''; }
+// تسوية الأونلاين فلوس بترجع للعهدة من بيع متسجل قبل كده جوه الشيفت: بتدخل في الكاش والعهدة، ومش بيع جديد
+function isOnlineSettle(e){ return e.type==='ايرادات' && /تسوية/.test(e.company||''); }
+function isSaleEntry(e){ return e.type==='ايرادات' && !isOnlineSettle(e); }
 function isSettled(e){ return e.type==='ذمم اونلاين' && e.invoice && e.invoice.startsWith('settled:'); }
 function pendingOnlineAmt(){ return entries.filter(e=>e.type==='ذمم اونلاين'&&!isSettled(e)).reduce((s,e)=>s+e.amount,0); }
 
@@ -20461,7 +20472,7 @@ function renderClosingReport() {
   // Build rows with rolling balance
   const rows = [];
   let prevClose = null;
-  let totR = 0, totX = 0, totO = 0, totP = 0, totA = 0;
+  let totR = 0, totX = 0, totO = 0, totP = 0, totA = 0, totSale = 0;
 
   for (let i = 0; i < days.length; i++) {
     const day = days[i];
@@ -20486,6 +20497,7 @@ function renderClosingReport() {
     const actualClose = balClosingDaily[day] ?? null;
     const diff = actualClose !== null ? actualClose - calcClose : null;
     prevClose = actualClose ?? calcClose;
+    totSale += dayEnt.filter(isSaleEntry).reduce((s,e)=>s+e.amount,0);
     totR += dR; totX += dX; totO += dO; totP += dP; totA += dA;
     if (dR+dX+dO+dP+dA > 0 || actualClose !== null)
       rows.push({ day, dR, dX, dO, dP, dA, openBal, calcClose, actualClose, diff });
@@ -20530,17 +20542,17 @@ function renderClosingReport() {
 
   // ── Period KPIs ──
   const activeDaysCR  = [...new Set(rows.map(r=>r.day))].length || 1;
-  const dailyRevAvgCR = totR / activeDaysCR;
+  const dailyRevAvgCR = totSale / activeDaysCR;
   const daysToRecover = (dailyRevAvgCR > 0 && totO > 0) ? Math.round(totO / dailyRevAvgCR) : 0;
 
   // ── COGS & P&L calculations ──
   const hasInv    = crInvOpen !== null && crInvClose !== null;
   const cogs      = hasInv ? Math.max(0, crInvOpen + totO - crInvClose) : null;
-  const grossPro  = hasInv ? totR - cogs : null;
+  const grossPro  = hasInv ? totSale - cogs : null;
   const opPro     = hasInv ? grossPro - totX : null;
   const netPro    = hasInv ? opPro - totP : null;
-  const grossMarg    = hasInv && totR > 0 ? grossPro / totR * 100 : null;
-  const netMarg      = hasInv && totR > 0 ? opPro   / totR * 100 : null; // صافي الربح = بدون السحوبات
+  const grossMarg    = hasInv && totSale > 0 ? grossPro / totSale * 100 : null;
+  const netMarg      = hasInv && totSale > 0 ? opPro   / totSale * 100 : null; // صافي الربح = بدون السحوبات
   const retainedPro  = hasInv ? opPro - totP : null; // الأرباح المحتجزة = بعد السحوبات
   const invAvg    = hasInv ? (crInvOpen + crInvClose) / 2 : null;
   const invTurn   = invAvg && invAvg > 0 && cogs > 0 ? (cogs / invAvg).toFixed(2) : null;
@@ -20569,19 +20581,19 @@ function renderClosingReport() {
           <th style="${thStyle};text-align:left">% مبيعات</th>
         </tr></thead>
         <tbody>
-          ${_row('إيرادات المبيعات','<b>'+fmt(totR)+' ج</b>','100.0%','',true)}
+          ${_row('إيرادات المبيعات','<b>'+fmt(totSale)+' ج</b>','100.0%','',true)}
           ${_rowSep('─── تكلفة البضاعة المباعة (COGS) ───')}
           ${_row('رصيد أول المدة (مخزون)',fmt(crInvOpen)+' ج','—','color:var(--text2)')}
           ${_row('+ مشتريات الفترة','+'+fmt(totO)+' ج','—','color:#90cdf4')}
           ${_row('− رصيد آخر المدة (مخزون)','−'+fmt(crInvClose)+' ج','—','color:var(--text2)')}
-          ${_rowTotal('= تكلفة البضاعة المباعة (COGS)',fmt(cogs)+' ج',_pct(cogs,totR),'#fc8181')}
-          ${_rowTotal('مجمل الربح (Gross Profit)',fmtS(grossPro)+' ج',_pct(grossPro,totR),_c(grossPro))}
-          ${_row('(−) مصاريف تشغيلية','−'+fmt(totX)+' ج','−'+_pct(totX,totR),'color:#fc8181')}
-          ${_rowTotal('✅ صافي الربح',fmtS(opPro)+' ج',_pct(opPro,totR),_c(opPro))}
+          ${_rowTotal('= تكلفة البضاعة المباعة (COGS)',fmt(cogs)+' ج',_pct(cogs,totSale),'#fc8181')}
+          ${_rowTotal('مجمل الربح (Gross Profit)',fmtS(grossPro)+' ج',_pct(grossPro,totSale),_c(grossPro))}
+          ${_row('(−) مصاريف تشغيلية','−'+fmt(totX)+' ج','−'+_pct(totX,totSale),'color:#fc8181')}
+          ${_rowTotal('✅ صافي الربح',fmtS(opPro)+' ج',_pct(opPro,totSale),_c(opPro))}
           ${totP > 0 ? `
           ${_rowSep('─── توزيع الأرباح ───')}
-          ${_row('(−) سحوبات المالك','−'+fmt(totP)+' ج','−'+_pct(totP,totR),'color:#f6e05e')}
-          ${_rowTotal('الأرباح المحتجزة',fmtS(opPro-totP)+' ج',_pct(opPro-totP,totR),_c(opPro-totP))}` : ''}
+          ${_row('(−) سحوبات المالك','−'+fmt(totP)+' ج','−'+_pct(totP,totSale),'color:#f6e05e')}
+          ${_rowTotal('الأرباح المحتجزة',fmtS(opPro-totP)+' ج',_pct(opPro-totP,totSale),_c(opPro-totP))}` : ''}
         </tbody>
       </table></div>
     </div>
@@ -20594,11 +20606,11 @@ function renderClosingReport() {
           ['هامش الربح الإجمالي',   grossMarg    !== null ? grossMarg.toFixed(1)+'%'             : '—', grossMarg    >= 20 ? '#9ae6b4' : grossMarg    >= 10 ? '#f6e05e' : '#fc8181'],
           ['هامش الربح الصافي',     netMarg      !== null ? netMarg.toFixed(1)+'%'               : '—', netMarg      >= 10 ? '#9ae6b4' : netMarg      >= 3  ? '#f6e05e' : '#fc8181'],
           ['الأرباح المحتجزة',      retainedPro  !== null ? fmt(retainedPro)+' ج'               : '—', retainedPro >= 0  ? '#9ae6b4' : '#fc8181'],
-          ['نسبة المصاريف للمبيعات','−'+_pct(totX,totR), '#90cdf4'],
-          ['نسبة الطلبيات للمبيعات','−'+_pct(totO,totR), '#90cdf4'],
+          ['نسبة المصاريف للمبيعات','−'+_pct(totX,totSale), '#90cdf4'],
+          ['نسبة الطلبيات للمبيعات','−'+_pct(totO,totSale), '#90cdf4'],
           ['معدل دوران المخزون',    invTurn      ? invTurn+' مرة'                                : '—', '#e9d8fd'],
           ['أيام المخزون',           invDaysN     ? invDaysN+' يوم'                              : '—', '#e9d8fd'],
-          ['متوسط يومي مبيعات',     fmt(Math.round(totR/periodDays))+' ج',                           '#9ae6b4'],
+          ['متوسط يومي مبيعات',     fmt(Math.round(totSale/periodDays))+' ج',                           '#9ae6b4'],
           ['أيام استرداد الطلبيات', daysToRecover ? daysToRecover+' يوم'                         : '—', daysToRecover > 30 ? '#fc8181' : daysToRecover > 15 ? '#f6e05e' : '#9ae6b4'],
         ].map(([lbl,val,clr]) => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:rgba(255,255,255,.04);border-radius:6px;border-right:3px solid ${clr}">
@@ -20621,7 +20633,7 @@ function renderClosingReport() {
       </tr></thead>
       <tbody>
         <tr><td style="padding:7px 14px">🔓 رصيد النقدية أول الفترة</td><td style="padding:7px 14px;text-align:left;font-weight:700">${fmt(crCashOpen)} ج</td></tr>
-        <tr><td style="padding:7px 14px;color:#9ae6b4">+ إيرادات</td><td style="padding:7px 14px;text-align:left;color:#9ae6b4">+${fmt(totR)} ج</td></tr>
+        <tr><td style="padding:7px 14px;color:#9ae6b4">+ إيرادات (بالتسويات)</td><td style="padding:7px 14px;text-align:left;color:#9ae6b4">+${fmt(totR)} ج</td></tr>
         <tr><td style="padding:7px 14px;color:#fc8181">− مصاريف تشغيلية</td><td style="padding:7px 14px;text-align:left;color:#fc8181">−${fmt(totX)} ج</td></tr>
         <tr><td style="padding:7px 14px;color:#90cdf4">− مشتريات/طلبيات</td><td style="padding:7px 14px;text-align:left;color:#90cdf4">−${fmt(totO)} ج</td></tr>
         ${totP > 0 ? `<tr><td style="padding:7px 14px;color:#f6e05e">− سحوبات المالك</td><td style="padding:7px 14px;text-align:left;color:#f6e05e">−${fmt(totP)} ج</td></tr>` : ''}
@@ -20669,7 +20681,7 @@ function renderClosingReport() {
     <div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)">
       <div style="padding:10px 14px;text-align:center;background:var(--bg2)">
         <div style="font-size:.7rem;color:var(--text3);margin-bottom:3px">إجمالي الإيرادات</div>
-        <div style="font-size:.95rem;font-weight:700;color:#9ae6b4">${fmt(totR)} ج</div>
+        <div style="font-size:.95rem;font-weight:700;color:#9ae6b4">${fmt(totSale)} ج</div>${totR>totSale?`<div style="font-size:.66rem;color:var(--text3)">+ تسوية أونلاين ${fmt(totR-totSale)}</div>`:''}
       </div>
       <div style="padding:10px 14px;text-align:center;background:var(--bg2);border-right:1px solid rgba(255,255,255,.06)">
         <div style="font-size:.7rem;color:var(--text3);margin-bottom:3px">إجمالي المصاريف</div>
@@ -20709,7 +20721,7 @@ function renderClosingReport() {
             <tr style="background:rgba(255,255,255,.04);color:var(--text3);font-size:.72rem">
               <th style="padding:8px 14px;text-align:right;border-bottom:1px solid rgba(255,255,255,.08)">التاريخ</th>
               <th style="padding:8px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)">رصيد البداية</th>
-              <th style="padding:8px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);color:#9ae6b4">إيرادات</th>
+              <th style="padding:8px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);color:#9ae6b4">إيرادات (بالتسويات)</th>
               <th style="padding:8px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);color:#fc8181">مصاريف</th>
               <th style="padding:8px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);color:#90cdf4">طلبيات</th>
               ${showP?`<th style="padding:8px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);color:#f6e05e">سحوبات</th>`:''}
@@ -20760,7 +20772,7 @@ function renderMonthlyProgress(){
   if(!salesMonthlyTarget){box.style.display='none';return;}
   var monthStr=todayStr().slice(0,7);
   var monthRev=entries.filter(function(e){
-    return e.date&&e.date.slice(0,7)===monthStr&&e.type==='ايرادات'&&!e.deleted;
+    return e.date&&e.date.slice(0,7)===monthStr&&isSaleEntry(e)&&!e.deleted;
   }).reduce(function(s,e){return s+(parseFloat(e.amount)||0);},0);
   var pct=salesMonthlyTarget>0?Math.round((monthRev/salesMonthlyTarget)*100):0;
   pctEl.textContent=pct+'%';
