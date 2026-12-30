@@ -4454,6 +4454,7 @@ function ensureXLSX() {
         </div>
         <div id="fcRangeLbl" class="fc-note" style="margin-bottom:10px;"></div>
         <div class="fc-tabs" id="fcTabs"></div>
+        <div id="fcFly" hidden></div>
         <div id="fcBody"></div>
         <div id="fcDrillBox"></div>
       </div>
@@ -6342,6 +6343,7 @@ async function doLogout() {
     el.style.display = '';
   });
   me = null;
+  document.getElementById('fcFly')?.replaceChildren();
   show('scLogin');
   await auth.signOut();
 }
@@ -21206,7 +21208,7 @@ function generateProfReport() {
 // ═══════════════════════════════════════════════════════════════════
 let fcRows = null, fcCurBal = null, fcFirst = '', fcSel = null, fcLoadSeq = 0;
 let fcTab = 'over', fcCharts = [], fcDrills = [], fcCtx = null, fcSameDays = false;
-const FC_TABS = [['over', '🧭 نظرة عامة'], ['sales', '📈 المبيعات'], ['exp', '💸 المصاريف والرواتب'], ['sup', '📦 الموردين'],
+const FC_TABS = [['over', '🧭 نظرة عامة'], ['fly', '🟢 PharmaFly لايف'], ['sales', '📈 المبيعات'], ['exp', '💸 المصاريف والرواتب'], ['sup', '📦 الموردين'],
   ['cash', '🏦 الكاش فلو'], ['months', '📅 الشهور جنب بعض'], ['report', '📑 التقرير المفصل']];
 const FC_WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
@@ -21214,7 +21216,8 @@ function initFinCmp() {
   if (!me || me.role !== 'admin') { toast('⚠️ هذه الصفحة مخصصة للمدير فقط', false); swTab('add'); return; }
   try { const g = localStorage.getItem('asafra_fc_gm'); if (g) document.getElementById('fcGm').value = g; } catch (e) {}
   if (!document.getElementById('fcFrom').value) fcSetPeriod('month', true);
-  if (fcRows) fcRender();
+  fcTabsDraw();
+  if (fcRows || fcTab === 'fly') fcRender();
   fcLoad();
 }
 
@@ -21644,12 +21647,63 @@ function fcItemsTable(X, g, good, head) {
 }
 
 // ═════════ العرض ═════════
+function fcTabsDraw() {
+  document.getElementById('fcTabs').innerHTML = FC_TABS.map(([k, l]) => `<button class="fc-tab ${k === fcTab ? 'on' : ''}" onclick="fcSetTab('${k}')">${l}</button>`).join('');
+}
+// ── PharmaFly لايف: إطار من البرنامج اللي على جهاز المدير نفسه. الأرقام مابتعديش على النت ولا بتدخل قاعدة البيانات، والصفحة دي مابتقدرش تقراها ──
+const FC_FLY = 'http://127.0.0.1:8770';
+function fcFlyMsg(h, retry) {
+  document.getElementById('fcFly').innerHTML = `<div class="fc-box"><div class="fc-h">🟢 PharmaFly لايف</div><p class="fc-note" style="font-size:.88rem;">${h}</p>${retry ? '<button class="btn btn-sm" style="background:#2a78d6;color:#fff;" onclick="fcFlyShow()">جرّب تاني</button>' : ''}</div>`;
+}
+async function fcFlyShow() {
+  const el = document.getElementById('fcFly'), theme = document.body.classList.contains('dark-mode') ? 'dark' : 'light', old = el.querySelector('iframe');
+  if (!me || me.role !== 'admin') { el.innerHTML = ''; return; }
+  if (old) { old.contentWindow.postMessage({ fly: 'theme', t: theme }, FC_FLY); return; }
+  fcFlyMsg('بوصل للبرنامج اللي بيقرا PharmaFly على الجهاز ده… لو المتصفح سألك عن الوصول لبرامج الجهاز، دوس «سماح» (Allow).');
+  try { await fetch(FC_FLY + '/up', { mode: 'no-cors', cache: 'no-store' }); }
+  catch (e) {
+    let no = false; // اللي لسه «prompt» بعد الفشل يبقى السؤال اتقفل من غير سماح
+    for (const name of ['loopback-network', 'local-network-access']) try { no = (await navigator.permissions.query({ name })).state !== 'granted'; break; } catch (x) {}
+    return fcFlyMsg(no ? 'المتصفح ممنوع يوصل لبرنامج PharmaFly. دوس على العلامة اللي جنب عنوان الموقع فوق، واسمح بالوصول لبرامج الجهاز، وبعدها «جرّب تاني».'
+      : 'الجزء ده بيفتح على جهاز المدير بس، ولازم برنامج PharmaFly للمدير يكون شغال عليه. شغّله من open.cmd في فولدر pharmafly-local وبعدها «جرّب تاني».', true);
+  }
+  if (!me || me.role !== 'admin' || el.querySelector('iframe')) return;
+  const f = document.createElement('iframe');
+  f.title = 'PharmaFly لايف'; f.src = FC_FLY + '/fin?theme=' + theme; f.style.cssText = 'display:block;width:100%;height:700px;border:0;';
+  el.replaceChildren(f);
+}
+window.addEventListener('message', e => {
+  const f = e.origin === FC_FLY && document.querySelector('#fcFly iframe');
+  if (f && e.source === f.contentWindow && e.data && e.data.fly === 'height') f.style.height = Math.min(20000, Math.max(300, +e.data.h || 0)) + 'px';
+  if (f && e.source === f.contentWindow && e.data && e.data.fly === 'overpay') fcFlyPay(e.data);
+});
+// سداد أوفرسيز: بيفتح شاشة السداد بتاعة النظام نفسها متعبية بالمبلغ وأرقام الفواتير. مفيش قيد ولا خصم غير لما المدير يأكد فيها
+function fcFlyPay(d) {
+  const amt = Math.round(+d.amount * 100) / 100, codes = (Array.isArray(d.codes) ? d.codes : []).map(String).filter(c => /^\d{4,20}$/.test(c)).slice(0, 60);
+  if (!me || me.role !== 'admin' || !(amt >= 1) || !/^\d{4}-\d{2}$/.test(d.cycle) || !/^\d{4}-\d{2}-\d{2}$/.test(d.day)) { toast('⚠️ بيانات السداد مش مظبوطة، اختار الفواتير تاني', false); return; }
+  curOverseasCycleKey = d.cycle;
+  openOverseasPaymentModal();
+  document.getElementById('osPayInputAmount').value = amt;
+  document.getElementById('osPayInputDate').value = d.day > todayStr() ? todayStr() : d.day;
+  document.getElementById('osPayInputNotes').value = codes.length ? 'فواتير ' + codes.join(' + ') : '';
+  for (const [id, v] of [['osPayModalTarget', d.net], ['osPayModalPaid', d.paid], ['osPayModalRem', d.left]]) document.getElementById(id).textContent = `${fmt(+v || 0)} ج`;
+  const modal = document.getElementById('overseasPaymentModal'), seen = new MutationObserver(() => {
+    if (modal.classList.contains('on')) return;
+    seen.disconnect();
+    document.querySelector('#fcFly iframe')?.contentWindow.postMessage({ fly: 'paid' }, FC_FLY);
+  });
+  seen.observe(modal, { attributes: true, attributeFilter: ['class'] });
+}
 function fcRender() {
-  const body = document.getElementById('fcBody');
-  if (!body || !fcRows) return;
+  const body = document.getElementById('fcBody'), fly = fcTab === 'fly';
+  if (!body) return;
+  for (const x of [document.querySelector('#pane-fincmp .fc-filters'), document.getElementById('fcRangeLbl'), body, document.getElementById('fcDrillBox')]) x.style.display = fly ? 'none' : '';
+  document.getElementById('fcFly').hidden = !fly;
+  if (fly) { fcTabsDraw(); fcFlyShow(); return; }
+  if (!fcRows) return;
   fcCharts.forEach(c => { try { c.destroy(); } catch (e) {} }); fcCharts = []; fcDrills = [];
   document.getElementById('fcDrillBox').innerHTML = '';
-  document.getElementById('fcTabs').innerHTML = FC_TABS.map(([k, l]) => `<button class="fc-tab ${k === fcTab ? 'on' : ''}" onclick="fcSetTab('${k}')">${l}</button>`).join('');
+  fcTabsDraw();
   const from = document.getElementById('fcFrom').value, to = document.getElementById('fcTo').value;
   if (!fcRows.length) { body.innerHTML = '<p class="fc-note">لا توجد قيود للتحليل.</p>'; return; }
   if (!from || !to || from > to) { body.innerHTML = '<p class="fc-note">⚠️ اختار فترة صحيحة: تاريخ البداية قبل النهاية.</p>'; return; }
@@ -23812,6 +23866,7 @@ function toggleTheme(){
   var btn = document.getElementById('themeToggle');
   if (btn) btn.textContent = isDark ? '☀️' : '🌙';
   try { renderTopMonthlySalesChart(); } catch(e){}
+  document.querySelector('#fcFly iframe')?.contentWindow.postMessage({ fly: 'theme', t: isDark ? 'dark' : 'light' }, FC_FLY);
 }
 (function(){
   try {
