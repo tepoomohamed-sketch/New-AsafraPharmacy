@@ -853,6 +853,112 @@
   .lock-info-row{display:flex;justify-content:space-between;}
   .lock-info-lbl{color:var(--text3);font-weight:700;}
   .lock-info-val{color:var(--text);font-weight:800;}
+  /* ── حضور المدير: أقسام دروب داون (atm) ── */
+  .atm{--atm-b:#2a78d6;--atm-ok:#047857;--atm-warn:#9a5b00;--atm-bad:#c02b2c;color:var(--text);}
+  body.dark-mode .atm{--atm-b:#3987e5;--atm-ok:#4ade80;--atm-warn:#fbbf4d;--atm-bad:#fb8c8c;}
+  .atm-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  .atm-bar select,.atm-log-f select,.atm-log-f input{padding:8px 12px;border:1px solid var(--border2);border-radius:9px;background:var(--card);color:var(--text);font:700 .88rem 'Tajawal',sans-serif;}
+  .atm-sp{margin-inline-start:auto;}
+  .atm-btn{padding:7px 13px;border:1px solid var(--border2);border-radius:9px;background:var(--card);color:var(--text2);font:700 .8rem 'Tajawal',sans-serif;cursor:pointer;white-space:nowrap;}
+  .atm-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .atm-btn.pri{background:var(--accent2);border-color:var(--accent2);color:#fff;}
+  .atm-btn.ok{color:var(--atm-ok);border-color:currentColor;}
+  .atm-btn.bad{color:var(--atm-bad);}
+  .atm-btn.off{opacity:.65;}
+  .atm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px;}
+  .atm-kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;text-align:start;font-family:inherit;color:inherit;cursor:pointer;}
+  .atm-kpi:hover{border-color:var(--accent);}
+  .atm-kl{font-size:.8rem;color:var(--text3);font-weight:700;}
+  .atm-kv{font-size:1.65rem;font-weight:900;line-height:1.35;}
+  .atm-kv small,.atm-u{font-size:.76rem;font-weight:600;color:var(--text3);}
+  .atm-ks{font-size:.78rem;color:var(--text2);}
+  .atm-ok{color:var(--atm-ok)!important;}.atm-warn{color:var(--atm-warn)!important;}.atm-bad{color:var(--atm-bad)!important;}
+  .atm-sec{background:var(--card);border:1px solid var(--border);border-radius:13px;margin-bottom:10px;}
+  .atm-sec>summary,.atm-in>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;user-select:none;}
+  .atm-sec>summary::-webkit-details-marker,.atm-in>summary::-webkit-details-marker{display:none;}
+  .atm-sec>summary{padding:15px 18px;}
+  .atm-sec>summary:focus-visible,.atm-in>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px;}
+  .atm-t{font-weight:900;font-size:1rem;white-space:nowrap;}
+  .atm-s{font-size:.82rem;color:var(--text3);min-width:0;}
+  .atm-sec>summary::after,.atm-in>summary::after{content:'';flex:none;width:8px;height:8px;border:solid var(--text3);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:auto;margin-bottom:4px;transition:transform .15s;}
+  .atm-sec[open]>summary::after,.atm-in[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px;}
+  .atm-sec[open]>summary{border-bottom:1px solid var(--border);}
+  .atm-body{padding:16px 18px;}
+  .atm-in{border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--card2);}
+  .atm-in>summary{padding:11px 14px;flex-wrap:wrap;}
+  .atm-in>div{padding:4px 14px 14px;}
+  .atm-in>summary>b{min-width:120px;}
+  .atm-in.p>summary>.atm-pill{min-width:150px;text-align:center;}
+  .atm-h{font-weight:800;font-size:.9rem;margin:0 0 4px;}
+  .atm-note{font-size:.79rem;color:var(--text3);line-height:1.7;margin:0 0 10px;}
+  .atm-pill{display:inline-block;padding:2px 9px;border-radius:7px;font-size:.75rem;font-weight:800;border:1px solid currentColor;white-space:nowrap;color:var(--text3);}
+  .atm-emps{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:9px;margin-bottom:14px;}
+  .atm-emp{border:1px solid var(--border);background:var(--card2);border-radius:10px;padding:11px 13px;}
+  .atm-emp .r{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;}
+  .atm-emp p{margin:0;font-size:.8rem;color:var(--text2);line-height:1.65;}
+  .atm .at-reg-card{background:var(--card2);border:1px solid var(--border);box-shadow:none;margin:0;}
+  .atm .at-reg-title{color:var(--text);}
+  .atm .at-reg-row label{color:var(--text3)!important;}
+  .atm .att-reminder-card{background:none;border:0;box-shadow:none;padding:0;margin:0;}
+  .atm .att-reminder-card label{color:var(--text2);white-space:normal;}
+  .atm .att-reminder-card input[type=number]{background:var(--bg3);color:var(--text);}
+  .atm #empCodesAdminBox{border:0!important;margin:0!important;padding:0;box-shadow:none;background:none;}
+  .atm #empCodesAdminBox .at-emp-title{display:none;}
+  .atm .at-kpi{background:var(--card2);border-color:var(--border);box-shadow:none;}
+  .atm #attEmpReport>div{align-items:start;}
+  .atm-ins{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:7px;}
+  .atm-ins li{font-size:.88rem;line-height:1.7;padding-inline-start:12px;border-inline-start:3px solid var(--atm-b);}
+  .atm-ins li.w{border-color:var(--atm-warn);}
+  .atm-2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;margin-top:22px;}
+  @media(max-width:900px){.atm-2{grid-template-columns:minmax(0,1fr);}}
+  .atm-cols{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--border2);direction:ltr;}
+  .atm-col{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;min-width:0;}
+  .atm-col i{display:block;width:100%;max-width:24px;background:var(--atm-b);border-radius:4px 4px 0 0;min-height:0;}
+  .atm-col:hover i{filter:brightness(1.18);}
+  .atm-col em{position:absolute;font:800 .7rem 'Tajawal',sans-serif;color:var(--text2);direction:rtl;white-space:nowrap;}
+  .atm-xs{display:flex;gap:2px;direction:ltr;margin-top:4px;}
+  .atm-xs span{direction:rtl;flex:1;text-align:center;font-size:.68rem;color:var(--text3);min-width:0;white-space:nowrap;}
+  .atm-hb{display:grid;grid-template-columns:62px 1fr 58px;gap:8px;align-items:center;font-size:.82rem;padding:3px 0;}
+  .atm-hb u{display:block;height:12px;background:var(--atm-b);border-radius:4px 0 0 4px;text-decoration:none;min-width:2px;}
+  .atm .tbl-w table{min-width:0;}
+  .atm .tbl-w td,.atm .tbl-w th{padding:9px 10px;font-variant-numeric:tabular-nums;}
+  .atm thead th{background:var(--card3);color:var(--text2);border-bottom-color:var(--border2);}
+  .atm tbody tr:hover td{background:var(--card2);}
+  .atm-meter{display:block;height:5px;border-radius:3px;background:var(--border2);margin-top:4px;min-width:80px;}
+  .atm-meter i{display:block;height:5px;border-radius:3px;background:var(--atm-b);}
+  .atm-heat{border-collapse:separate!important;border-spacing:2px;width:auto!important;}
+  .atm-heat th,.atm-heat td{padding:0!important;height:30px;min-width:31px;text-align:center!important;font-size:.74rem!important;border:0!important;}
+  .atm-heat .n{position:sticky;inset-inline-start:0;background:var(--card)!important;text-align:start!important;padding:0 8px 0 4px!important;font-weight:800;white-space:nowrap;z-index:1;}
+  .atm-heat .tot{padding:0 8px!important;font-weight:900;white-space:nowrap;}
+  .atm-heat td.c{border-radius:4px;background:color-mix(in srgb,var(--atm-b) var(--p,0%),var(--card2))!important;}
+  .atm-heat td.est{outline:2px dotted var(--atm-warn);outline-offset:-2px;}
+  .atm-heat td.err{outline:2px solid var(--atm-bad);outline-offset:-2px;}
+  .atm-heat td.live{outline:2px solid var(--atm-ok);outline-offset:-2px;}
+  .atm-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:.77rem;color:var(--text2);margin-top:10px;align-items:center;}
+  .atm-lg span{display:inline-flex;align-items:center;gap:5px;}
+  .atm-lg i{width:15px;height:15px;border-radius:4px;display:inline-block;background:var(--card2);}
+  .atm-log-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:.82rem;}
+  .atm-row{display:grid;grid-template-columns:minmax(90px,1.1fr) 1.2fr 1.2fr .7fr minmax(120px,1.5fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:.86rem;}
+  .atm-row:last-child{border-bottom:0;}
+  .atm-ic{background:none;border:0;cursor:pointer;color:var(--text3);font-size:.8rem;padding:4px 6px;font-family:inherit;border-radius:6px;}
+  .atm-ic:hover{color:var(--accent);background:var(--bg3);}
+  .atm-pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;font-size:.84rem;margin-bottom:10px;}
+  .atm-pay span{display:block;color:var(--text3);font-size:.76rem;}
+  .atm-pay b{font-size:1rem;}
+  .atm-inp{width:92px;padding:6px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text);font:800 .92rem 'Tajawal',sans-serif;text-align:center;}
+  .atm .at-rate-row{display:grid!important;grid-template-columns:minmax(100px,1fr) 128px 112px 400px auto;gap:8px;padding:10px 0;font-size:.85rem;}
+  .atm-nets{margin-inline-start:auto;font-weight:900;}
+  .atm-nets+*{margin:0;}
+  .atm-in.p>summary::after{margin-inline-start:0;}
+  .atm-tip{position:fixed;z-index:9999;pointer-events:none;background:#0c2338;color:#fff;border-radius:8px;padding:7px 11px;font:600 .8rem/1.6 'Tajawal',sans-serif;max-width:260px;white-space:pre-line;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;}
+  @media(max-width:760px){
+    .atm-sec>summary{flex-wrap:wrap;gap:4px 10px;padding:13px 14px;}.atm-sec>summary .atm-s{order:3;flex-basis:100%;}
+    .atm-body{padding:12px;}
+    .atm-kpis{grid-template-columns:1fr 1fr;}.atm-kv{font-size:1.3rem;}
+    .atm-row{grid-template-columns:1fr 1fr;}
+    .atm .at-rate-row{grid-template-columns:1fr 1fr;}.atm .at-rate-row>span{grid-column:1/-1;white-space:normal!important;}.atm-in.p>summary>.atm-pill{min-width:0;}
+    .atm-xs span:nth-child(even){visibility:hidden;}
+  }
   /* ── Live Attendance Dashboard ── */
   .att-live-hdr{background:linear-gradient(135deg,#1e0845,#2d1f3a);color:white;border-radius:13px;padding:14px 18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-right:4px solid var(--accent);box-shadow:0 3px 15px rgba(124,58,237,.3);}
   .att-live-badge{padding:4px 11px;border-radius:20px;font-size:.75rem;font-weight:800;}
@@ -15613,11 +15719,17 @@ async function fetchAttendance() {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 90);
   const cutoffStr = cutoff.toISOString().slice(0,10); // YYYY-MM-DD
-  const {data, error} = await sb.from('attendance').select('*')
-    .gte('date', cutoffStr)
-    .order('date',{ascending:false});
-  if (error) { console.error('fetchAttendance:', error); return; }
-  attRecords = (data||[]);
+  const data = [], step = 1000;
+  for (let from = 0; ; from += step) {
+    const {data: page, error} = await sb.from('attendance').select('*')
+      .gte('date', cutoffStr)
+      .order('date',{ascending:false}).order('id')
+      .range(from, from + step - 1);
+    if (error) { console.error('fetchAttendance:', error); return; }
+    data.push(...(page||[]));
+    if (!page || page.length < step) break;
+  }
+  attRecords = data;
   // اكتشاف عمود notes تلقائياً من أول سجل
   if (!attHasNotesCol && attRecords.length > 0) {
     attHasNotesCol = 'notes' in attRecords[0];
@@ -16212,9 +16324,527 @@ function attRenderEmployee() {
   document.getElementById('attAdminMgmt').innerHTML='';
 }
 
+// ══════════════════════════════════════════
+//  شاشة الحضور عند المدير — أقسام دروب داون (atm)
+//  الموظف بيفضل على العرض القديم في attRenderAdmin
+// ══════════════════════════════════════════
+const ATM_SECS = [
+  ['today', '🟢 النهارده'], ['review', '⚠️ محتاج مراجعة'], ['stats', '📊 تحليل الشهر'],
+  ['emps', '👥 أداء كل موظف'], ['grid', '🗓 جدول الأيام'], ['log', '📋 سجل الحضور والانصراف'],
+  ['pay', '💰 الرواتب'], ['rep', '📄 تقرير موظف بالتفصيل'], ['set', '⚙️ الإعدادات']
+];
+const ATM_LONG = 14, ATM_SHORT = 0.5, ATM_LATE = 30; // ساعة، ساعة، دقيقة
+let atmOpen = null;                 // الأقسام المفتوحة
+let atmHtml = {};                   // آخر HTML لكل جزء علشان مانعيدش الرسم من غير داعي
+let atmLogF = { emp: '', from: '', to: '', bad: false };
+let atmPayRows = [];
+let atmRepSig = '';
+
+const atmN = (v, d = 0) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: d });
+const atmH = v => atmN(v, 1);
+const atmMon = m => { const [y, k] = m.split('-').map(Number); return new Date(y, k - 1, 1).toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }); };
+const atmDay = d => { const [y, m, k] = d.split('-').map(Number); return new Date(y, m - 1, k).toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }); };
+function atmT(t) {
+  if (!t) return '—';
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`;
+}
+// اليوم بيبدأ 7 الصبح، فالساعة 1 بالليل بتيجي بعد 11 م مش قبلها
+const atmMin = t => { const [h, m] = t.split(':').map(Number); return ((h * 60 + m) - 420 + 1440) % 1440; };
+const atmFromMin = v => { const x = (Math.round(v) + 420) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+const atmMed = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+const atmSum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+const atmIsEst = s => !!(s.isAutoClosed || (s.outRec?.notes || '').includes('تقفيل تلقائي'));
+const atmPrevMonth = m => { const [y, k] = m.split('-').map(Number); return k === 1 ? `${y - 1}-12` : `${y}-${String(k - 1).padStart(2, '0')}`; };
+const atmDays = m => { const [y, k] = m.split('-').map(Number); return new Date(y, k, 0).getDate(); };
+
+function atmLoadOpen() {
+  if (atmOpen) return;
+  try { atmOpen = new Set(JSON.parse(localStorage.getItem('asafra_att_open') || '["today"]')); }
+  catch (e) { atmOpen = new Set(['today']); }
+}
+function atmSaveOpen() { try { localStorage.setItem('asafra_att_open', JSON.stringify([...atmOpen])); } catch (e) {} }
+
+// حط HTML في جزء: من غير ما يقفل الدروب داون المفتوح ولا يمسح خانة حد بيكتب فيها
+function atmSet(id, html) {
+  const el = document.getElementById(id);
+  if (!el || atmHtml[id] === html) return;
+  const f = document.activeElement;
+  if (f && el.contains(f) && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName)) return; // بيتحدث لما يخرج من الخانة
+  const open = {};
+  el.querySelectorAll('details[data-k]').forEach(d => { open[d.dataset.k] = d.open; });
+  const sc = el.querySelector('.tbl-w')?.scrollLeft;
+  el.innerHTML = html;
+  el.querySelectorAll('details[data-k]').forEach(d => { if (d.dataset.k in open) d.open = open[d.dataset.k]; });
+  if (sc) el.querySelector('.tbl-w').scrollLeft = sc;
+  atmHtml[id] = html;
+}
+
+function atmMount() {
+  let root = document.getElementById('attMgr');
+  if (root) return root;
+  atmLoadOpen(); atmHtml = {}; atmRepSig = '';
+  ['attLiveDash', 'attFilterSection', 'attKpiSection', 'attChartSection', 'attPivotSection', 'attAdminMgmt', 'attTableHolder']
+    .forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
+  if (attChart) { try { attChart.destroy(); } catch (e) {} attChart = null; }
+  document.getElementById('attTableTitle').parentElement.style.display = 'none';
+
+  root = document.createElement('div');
+  root.id = 'attMgr'; root.className = 'atm';
+  const slots = {
+    today: '<div id="atmB_today"></div><div id="atmRegSlot"></div>',
+    rep: `<select id="attRepEmp" class="fel" style="width:100%;max-width:360px;margin-bottom:14px;" aria-label="اختار الموظف"></select><div id="attEmpReport"></div>`,
+    set: `<details class="atm-in" data-k="s1" open><summary><b>الموظفين والمرتبات</b><span class="atm-s">تشغيل الحضور والراتب، ونظام الحساب، والمبلغ</span></summary><div id="atmB_set"></div></details>
+      <details class="atm-in" id="atmCodes"><summary><b>أكواد تسجيل البنود</b><span class="atm-s">مين يقدر يسجل بنود بكوده</span></summary><div><div class="at-emp-sec" id="empCodesAdminBox"></div></div></details>
+      <details class="atm-in"><summary><b>تنبيه نسيان الانصراف</b><span class="atm-s">بعد كام ساعة من الحضور</span></summary><div id="atmRemSlot"></div></details>`
+  };
+  root.innerHTML = `<div class="atm-bar" id="atmBar"></div><div class="atm-kpis" id="atmKpis"></div>`
+    + ATM_SECS.map(([k, t]) => `<details class="atm-sec" id="atmS_${k}" ${atmOpen.has(k) ? 'open' : ''}>
+      <summary><span class="atm-t">${t}</span><span class="atm-s" id="atmH_${k}"></span></summary>
+      <div class="atm-body">${slots[k] || `<div id="atmB_${k}"></div>`}</div></details>`).join('')
+    + '<div class="atm-tip" id="atmTip"></div>';
+  document.querySelector('#pane-att .at-hdr').after(root);
+  // نفس كروت التسجيل والتنبيه القديمة، بتتنقل مكانها بس
+  document.getElementById('atmRegSlot').appendChild(document.querySelector('#pane-att .at-reg-card'));
+  document.getElementById('atmRemSlot').appendChild(document.querySelector('#pane-att .att-reminder-card'));
+
+  ATM_SECS.forEach(([k]) => {
+    const d = document.getElementById('atmS_' + k);
+    d.addEventListener('toggle', () => {
+      if (d.open) atmOpen.add(k); else atmOpen.delete(k);
+      atmSaveOpen();
+      if (k === 'rep' && d.open) atmReport(true);
+    });
+  });
+  document.getElementById('atmCodes').addEventListener('toggle', e => { if (e.target.open) renderEmpCodesAdmin(); });
+  document.getElementById('attRepEmp').addEventListener('change', () => atmReport(true));
+  root.addEventListener('click', atmClick);
+  root.addEventListener('focusout', () => setTimeout(() => { if (document.getElementById('attMgr')) attRenderAdmin(); }, 0));
+  const tip = document.getElementById('atmTip');
+  root.addEventListener('pointermove', e => {
+    const t = e.target.closest('[data-tip]');
+    if (!t) { tip.style.display = 'none'; return; }
+    tip.textContent = t.dataset.tip; tip.style.display = 'block';
+    tip.style.left = Math.max(6, Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 6)) + 'px';
+    tip.style.top = Math.max(6, e.clientY - tip.offsetHeight - 12) + 'px';
+  });
+  root.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+  return root;
+}
+
+// لو اللي داخل موظف: رجّع الكروت مكانها والعرض القديم زي ما هو
+function atmUnmount() {
+  const root = document.getElementById('attMgr');
+  if (!root) return;
+  const live = document.getElementById('attLiveDash');
+  live.before(root.querySelector('.att-reminder-card'), root.querySelector('.at-reg-card'));
+  root.remove();
+  document.getElementById('attTableTitle').parentElement.style.display = '';
+}
+
+function atmGo(k) {
+  const d = document.getElementById('atmS_' + k);
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function atmClick(e) {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const { act, id, emp, date, type, time } = b.dataset;
+  if (b.closest('summary')) e.preventDefault();
+  if (act === 'go') atmGo(id);
+  else if (act === 'edit') attOpenEdit(id);
+  else if (act === 'del') attDeleteRecord(id);
+  else if (act === 'dup') atmDelDup([id, b.dataset.out].filter(Boolean));
+  else if (act === 'add') attOpenAddMissing(emp, date, type, time || '');
+  else if (act === 'fullday') attOpenFullDay();
+  else if (act === 'csv') atmCSV();
+  else if (act === 'all') { const o = id === '1'; ATM_SECS.forEach(([k]) => { document.getElementById('atmS_' + k).open = o; }); }
+  else if (act === 'rep') { document.getElementById('attRepEmp').value = emp; atmReport(true); atmGo('rep'); }
+  else if (act === 'auto') attBackToAuto(emp, attFilter.month);
+  else if (act === 'clear') { atmLogF = { emp: '', from: '', to: '', bad: false }; attRenderAdmin(); }
+}
+
+// التسجيل المكرر بيتمسح بحضوره وانصرافه سوا، علشان مايفضلش انصراف من غير حضور
+async function atmDelDup(ids) {
+  if (!confirm(ids.length > 1 ? 'تمسح الحضور المكرر والانصراف بتاعه نهائيًا؟ التسجيل التاني لنفس اليوم هيفضل.' : 'تمسح الحضور المكرر نهائيًا؟')) return;
+  const { error } = await sb.from('attendance').delete().in('id', ids);
+  if (error) { toast('❌ ' + arErr(error), false); return; }
+  attRecords = attRecords.filter(r => !ids.includes(r.id));
+  toast('🗑 تم مسح التسجيل المكرر');
+  attRenderAdmin();
+}
+
+function atmLogSet(k, v) {
+  atmLogF[k] = v;
+  document.activeElement?.blur(); // الخروج من الخانة بيعيد الرسم
+  attRenderAdmin();
+}
+
+// الراتب الأساسي بيتحسب لوحده، والمدير بيزود ساعات بس:
+//   بالساعة: (ساعات الشهر + الزيادة) ÷ 26 × سعر الساعة اليومية (نفس المعادلة القديمة)
+//   ثابت: الراتب + الزيادة × (الراتب ÷ 26 يوم ÷ 8 ساعات). من ديسمبر 2026 بس، علشان الشهور القديمة ماتتغيرش
+//   شهر متسجل له راتب مكتوب بالإيد قبل كده بيفضل بالرقم المكتوب لحد ما المدير يرجّعه للحساب
+const ATT_FIXED_EXTRA_FROM = '2026-12', ATT_FIXED_HOURS = 8;
+function attBaseSalary(name, month, tracked) {
+  const key = `${month}__${name}`;
+  const extra = parseFloat(attExtraHours[key]) || 0;
+  const man = attManualSalaries[key];
+  const manual = man !== undefined && man !== null && man !== '' ? (parseFloat(man) || 0) : null;
+  const rate = parseFloat(attRates[name]) || 0;
+  const isFixed = attSalaryTypes[name] === 'fixed';
+  let auto, hourVal;
+  if (isFixed) {
+    const f = parseFloat(attFixedSalaries[name]) || 0;
+    hourVal = month >= ATT_FIXED_EXTRA_FROM ? f / 26 / ATT_FIXED_HOURS : 0;
+    auto = f + Math.round(extra * hourVal);
+  } else {
+    hourVal = rate / 26;
+    auto = rate > 0 ? Math.round(((tracked + extra) / 26) * rate) : 0;
+  }
+  return { base: manual ?? auto, auto, manual, extra, rate, hourVal, isFixed, source: manual !== null ? 'manual' : isFixed ? 'fixed' : 'hourly' };
+}
+function attBaseNote(b, tracked, n = v => fmt(Math.round(v * 10) / 10)) {
+  if (b.manual !== null) return `مكتوب بالإيد قبل كده. الحساب التلقائي بيطلع ${n(b.auto)} ج`;
+  if (b.isFixed) return `راتب ثابت${b.extra && b.hourVal ? ` + ${n(b.extra)} س زيادة × ${n(b.hourVal)} ج` : ''}`;
+  return `${n(tracked + b.extra)} س ÷ 26 × ${n(b.rate)} ج`;
+}
+// كتابة الساعات الزيادة في تقرير الموظف: الراتب والصافي بيتحدثوا على طول
+function attRepExtraInput(inp) {
+  attSetExtra(inp);
+  const { emp, month, tracked } = inp.dataset;
+  const b = attBaseSalary(emp, month, parseFloat(tracked) || 0);
+  document.getElementById('attRepBaseSalaryInp').value = b.base;
+  document.getElementById('attRepBaseSalaryVal').textContent = fmt(b.base);
+  document.getElementById('attRepBaseSalaryDesc').textContent = attBaseNote(b, parseFloat(tracked) || 0);
+  attUpdateEmpReportCalculations(emp, month);
+}
+async function attBackToAuto(name, month) {
+  const key = `${month}__${name}`, old = attManualSalaries[key];
+  const tracked = attBuildSessions(attRecords).filter(s => s.name === name && s.date && s.date.startsWith(month)).reduce((t, s) => t + (s.hours || 0), 0);
+  const b = attBaseSalary(name, month, tracked);
+  if (!confirm(`راتب ${name} في ${month}:\n\nالمكتوب بالإيد: ${fmt(b.base)} ج\nالحساب التلقائي: ${fmt(b.auto)} ج\n\nتمسح المكتوب وتمشي على الحساب التلقائي؟`)) return;
+  delete attManualSalaries[key];
+  try {
+    await sbSetMeta('attendanceManualSalaries', attManualSalaries);
+    toast(`✅ راتب "${name}" بقى محسوب تلقائي: ${fmt(b.auto)} ج`);
+  } catch (e) { attManualSalaries[key] = old; toast('❌ ' + arErr(e), false); }
+  attRenderAdmin();
+}
+
+function atmPay(name, month, hours) {
+  const key = `${month}__${name}`;
+  const b = attBaseSalary(name, month, hours), gross = b.base;
+
+  const nn = normAr(name);
+  const mine = entries.filter(e => {
+    if (e.deleted || !e.date || !e.date.startsWith(month)) return false;
+    const inv = normAr(e.invoice);
+    return inv === nn || (!inv && normAr(e.notes).includes(nn));
+  });
+  const has = (e, w) => (e.company || '').includes(w);
+  const settled = ['[سُدد نقداً', '[مسدد نقداً', '[تم السداد', '[مسددة بالكامل', '[سداد فوري'];
+  const sal = atmSum(mine.filter(e => e.type === 'مصاريف' && has(e, 'رواتب')), e => parseFloat(e.amount));
+  const incE = mine.filter(e => e.type === 'مصاريف' && (has(e, 'حوافز') || has(e, 'مكافآت')));
+  const incCash = atmSum(incE.filter(e => (e.notes || '').includes('[صُرفت نقداً')), e => parseFloat(e.amount));
+  const inc = (parseFloat(attIncentives[key]) || 0) + atmSum(incE, e => parseFloat(e.amount));
+  const ded = atmSum(mine.filter(e => e.type === 'خصومات' && !settled.some(w => (e.notes || '').includes(w))), e => parseFloat(e.amount));
+  const paid = sal + incCash;
+  return { ...b, name, hours, mode: b.source, gross, inc, paid, ded, net: gross + inc - paid - ded };
+}
+
+// أرقام كل موظف في مجموعة شفتات
+function atmEmpStats(name, sess, today) {
+  const ok = sess.filter(s => s.name === name && !s.error && (s.hours || 0) > 0);
+  const byDay = {};
+  ok.forEach(s => { (byDay[s.date] = byDay[s.date] || []).push(s); });
+  const firsts = Object.entries(byDay).map(([d, a]) => [d, Math.min(...a.map(s => atmMin(s.inTime)))]);
+  const outs = ok.filter(s => s.outTime && !atmIsEst(s)).map(s => atmMin(s.outTime));
+  const med = atmMed(firsts.map(x => x[1]));
+  // معاد ثابت = نص الأيام على الأقل في حدود ساعة ونص من المعتاد، وإلا «مواعيده بتتغير»
+  const steady = firsts.length >= 5 && firsts.filter(x => Math.abs(x[1] - med) <= 90).length >= firsts.length * 0.7;
+  const done = ok.filter(s => !s.isLive);
+  const hours = atmSum(ok, s => s.hours);
+  return {
+    name, hours, days: firsts.length, shift: done.length ? atmSum(done, s => s.hours) / done.length : 0,
+    perDay: firsts.length ? hours / firsts.length : 0,
+    med, medOut: atmMed(outs), steady,
+    late: steady ? firsts.filter(x => x[1] - med > ATM_LATE).map(x => x[0]) : null,
+    est: ok.filter(atmIsEst), noIn: sess.filter(s => s.name === name && s.error)
+  };
+}
+
+function atmFlags(sess) {
+  const out = { noIn: [], over: [], long: [], short: [], est: [] };
+  sess.forEach(s => {
+    if (s.error) out.noIn.push(s);
+    else if (atmIsEst(s)) out.est.push(s);
+    else if (s.hours > ATM_LONG) out.long.push(s);
+    else if (!s.isLive && s.hours < ATM_SHORT) out.short.push(s);
+  });
+  // حضورين لنفس الموظف من غير انصراف بينهم: الساعات بتتحسب مرتين
+  const by = {};
+  sess.filter(s => s.inTime && !s.error).forEach(s => { (by[s.name] = by[s.name] || []).push(s); });
+  Object.values(by).forEach(a => {
+    a = a.map(s => ({ s, a: s.inRec._dt.getTime() })).sort((x, y) => x.a - y.a);
+    for (let i = 1; i < a.length; i++) if (a[i].a < a[i - 1].a + (a[i - 1].s.hours || 0) * 3600000 - 60000) out.over.push(a[i].s);
+  });
+  return out;
+}
+
+function atmCols(items, lblEvery, top) {
+  const max = Math.max(...items.map(i => i.v), 0.001);
+  const hi = items.reduce((b, i, k) => (i.v > items[b].v ? k : b), 0);
+  return `<div class="atm-cols">${items.map((i, k) => { const p = (i.v / max) * 88; return `<div class="atm-col" data-tip="${esc(i.tip)}"><i style="height:${p.toFixed(1)}%"></i>${k === hi && i.v ? `<em style="bottom:calc(${p.toFixed(1)}% + 2px)">${top(i.v)}</em>` : ''}</div>`; }).join('')}</div>
+    <div class="atm-xs">${items.map((i, k) => `<span>${k % lblEvery ? '' : esc(i.x)}</span>`).join('')}</div>`;
+}
+
+const atmBtn = (act, txt, data = {}, cls = '') => `<button type="button" class="atm-btn ${cls}" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${txt}</button>`;
+
+function atmRender() {
+  atmMount();
+  const today = todayStr(), curM = today.slice(0, 7);
+  if (!attFilter.month) attFilter.month = curM;
+  attFilter.emp = attFilter.dateFrom = attFilter.dateTo = ''; // الفلاتر دي بقت جوه السجل بس
+  const M = attFilter.month, isCur = M === curM, prevM = atmPrevMonth(M);
+  const all = attBuildSessions(attRecords).filter(s => s.date && isAttOn(s.name));
+  const raw = attBuildSessions(attRecords).filter(s => s.date); // للرواتب: حتى اللي حضوره متقفل
+  const names = attEmpNames.filter(isAttOn);
+  const sess = all.filter(s => s.date.startsWith(M));
+  const ok = sess.filter(s => !s.error && (s.hours || 0) > 0);
+  const nDays = atmDays(M), lastD = isCur ? Number(today.slice(8)) : nDays;
+
+  // التحميل بيجيب آخر 90 يوم: الشهر اللي أوله بره المدة دي ناقص
+  const cut = shiftDateStr(calendarTodayStr(), -89);
+  const partial = `${M}-01` < cut;
+  const canCmp = `${prevM}-01` >= cut && all.some(s => s.date.startsWith(prevM));
+  const prev = canCmp ? all.filter(s => s.date.startsWith(prevM) && Number(s.date.slice(8)) <= (isCur ? lastD : 31)) : [];
+  const prevOk = prev.filter(s => !s.error && s.hours > 0);
+
+  const listed = [...new Set([...names, ...sess.map(s => s.name)])];
+  const st = listed.map(n => atmEmpStats(n, sess, today)).sort((a, b) => b.hours - a.hours);
+  const stBy = Object.fromEntries(st.map(s => [s.name, s]));
+  const prevH = {}; prevOk.forEach(s => { prevH[s.name] = (prevH[s.name] || 0) + s.hours; });
+  const hours = atmSum(ok, s => s.hours), pHours = atmSum(prevOk, s => s.hours);
+  const delta = (a, b) => {
+    const d = a - b;
+    return Math.abs(d) < 0.5 ? 'زي الشهر اللي فات' : `${d > 0 ? '▲' : '▼'} ${atmH(Math.abs(d))} س عن ${isCur ? 'نفس المدة الشهر اللي فات' : 'الشهر اللي قبله'}`;
+  };
+  const F = atmFlags(sess);
+  const nBad = F.noIn.length + F.over.length + F.long.length + F.short.length;
+
+  // ── الرواتب (الشهر كله دايمًا، مش بتتأثر بفلتر السجل) ──
+  const mRaw = raw.filter(s => s.date.startsWith(M));
+  atmPayRows = attEmpNames.filter(isSalOn).map(n => atmPay(n, M, atmSum(mRaw.filter(s => s.name === n), s => s.hours)));
+  const P = k => atmSum(atmPayRows, r => r[k]);
+  const left = atmSum(atmPayRows, r => Math.max(0, r.net)), over = atmPayRows.filter(r => r.net < -0.5);
+
+  // ── الشريط والمؤشرات ──
+  const months = [...new Set([curM, ...attRecords.map(r => (r.date || '').slice(0, 7)).filter(Boolean)])].sort().reverse();
+  atmSet('atmBar', `<select aria-label="الشهر" onchange="attFilter.month=this.value;this.blur();attRenderAdmin();">${months.map(m => `<option value="${m}" ${m === M ? 'selected' : ''}>${atmMon(m)}</option>`).join('')}</select>
+    ${partial ? '<span class="atm-pill atm-warn">أول الشهر ده مش متحمل، فأرقامه ناقصة</span>' : ''}
+    <span class="atm-sp"></span>${atmBtn('fullday', '➕ إضافة يوم', {}, 'pri')}${atmBtn('all', 'افتح الكل', { id: 1 })}${atmBtn('all', 'اقفل الكل', { id: 0 })}`);
+
+  const tS = all.filter(s => s.date === today || s.isLive);
+  const cards = names.map(n => {
+    const mine = tS.filter(s => s.name === n && !s.error);
+    const live = mine.find(s => s.isLive), u = stBy[n];
+    return { n, live, done: !live && mine.length ? mine : null, h: atmSum(mine, s => s.hours), u, miss: tS.find(s => s.name === n && s.error) };
+  }).sort((a, b) => (a.live ? 0 : a.done ? 1 : 2) - (b.live ? 0 : b.done ? 1 : 2));
+  const nIn = cards.filter(c => c.live).length, nDone = cards.filter(c => c.done).length, nAbs = cards.length - nIn - nDone;
+
+  const kpi = (go, l, v, s) => `<button type="button" class="atm-kpi" data-act="go" data-id="${go}"><div class="atm-kl">${l}</div><div class="atm-kv">${v}</div><div class="atm-ks">${s}</div></button>`;
+  atmSet('atmKpis',
+    kpi('today', 'موجودين دلوقتي', `${nIn} <small>من ${cards.length}</small>`, `${nDone} خلصوا، ${nAbs} لسه ماحضروش`) +
+    kpi('stats', `ساعات ${isCur ? 'الشهر لحد دلوقتي' : 'الشهر'}`, `${atmH(hours)} <small>ساعة</small>`, canCmp ? delta(hours, pHours) : `${new Set(ok.map(s => s.date)).size} يوم شغل`) +
+    kpi('pay', 'باقي يتصرف من الرواتب', `${atmN(left)} <small>ج</small>`, `المستحق ${atmN(P('gross') + P('inc'))}، واتصرف ${atmN(P('paid'))}`) +
+    kpi('review', 'محتاج مراجعة', `<span class="${nBad ? 'atm-bad' : 'atm-ok'}">${nBad}</span> <small>سجل</small>`, F.est.length ? `وكمان ${F.est.length} مرة نسيان انصراف` : 'مفيش نسيان انصراف'));
+
+  // ── النهارده ──
+  atmSet('atmH_today', `${nIn} موجودين، ${nDone} خلصوا، ${nAbs} لسه ماحضروش`);
+  atmSet('atmB_today', cards.length ? `<div class="atm-emps">${cards.map(c => {
+    const usual = c.u?.steady ? `بييجي عادةً حوالي ${atmT(atmFromMin(c.u.med))}` : '';
+    if (c.live) return `<div class="atm-emp"><div class="r"><b>${esc(c.n)}</b><span class="atm-pill atm-ok">🟢 موجود</span></div>
+      <p>من ${atmT(c.live.inTime)}${c.live.date !== today ? ' (امبارح)' : ''}، بقاله ${atmH(c.live.hours)} س</p><p class="atm-u">${usual || '&nbsp;'}</p>
+      ${atmBtn('add', '⏹ سجّل انصرافه', { emp: c.n, date: c.live.date, type: 'انصراف', time: c.live.inTime })}</div>`;
+    if (c.done) return `<div class="atm-emp"><div class="r"><b>${esc(c.n)}</b><span class="atm-pill">✅ خلص</span></div>
+      <p>${c.done.map(s => `${atmT(s.inTime)} لـ ${atmT(s.outTime)}`).join('<br>')}</p><p class="atm-u">${atmH(c.h)} ساعة</p></div>`;
+    return `<div class="atm-emp"><div class="r"><b>${esc(c.n)}</b><span class="atm-pill ${c.miss ? 'atm-bad' : ''}">${c.miss ? '⚠️ انصراف بس' : '⭕ لسه ماحضرش'}</span></div>
+      <p>${usual || 'مفيش معاد ثابت'}</p></div>`;
+  }).join('')}</div>` : '<p class="atm-note">مفيش موظفين مفعّل حضورهم. فعّلهم من الإعدادات تحت.</p>');
+
+  // ── محتاج مراجعة ──
+  atmSet('atmH_review', nBad ? `${nBad} سجل لازم يتصلح${F.est.length ? `، و${F.est.length} مرة نسيان انصراف` : ''}` : (F.est.length ? `${F.est.length} مرة نسيان انصراف محسوبة بالمتوسط` : 'كله تمام'));
+  const line = (s, extra = '') => `<div class="atm-row"><b>${esc(s.name)}</b><span>${atmDay(s.date)}</span><span>${s.inTime ? atmT(s.inTime) : '؟'} لـ ${s.outTime ? atmT(s.outTime) : (s.isLive ? 'دلوقتي' : '؟')}</span><span>${s.hours != null ? atmH(s.hours) + ' س' : '—'}</span><span></span><span style="display:flex;gap:6px;flex-wrap:wrap;">
+    ${extra}${s.inId ? atmBtn('edit', '✏️ الحضور', { id: s.inId }) : ''}${s.outId ? atmBtn('edit', '✏️ الانصراف', { id: s.outId }) : ''}</span></div>`;
+  const grp = (k, t, note, a, f = line) => a.length ? `<details class="atm-in" data-k="${k}" ${k === 'est' ? '' : 'open'}><summary><b>${t}</b><span class="atm-pill ${k === 'est' ? 'atm-warn' : 'atm-bad'}">${a.length}</span><span class="atm-s">${note}</span></summary><div>${a.map(s => f(s)).join('')}</div></details>` : '';
+  atmSet('atmB_review', (grp('noin', 'انصراف من غير حضور', 'ساعاته مش محسوبة خالص', F.noIn, s => line(s, atmBtn('add', '➕ سجّل الحضور', { emp: s.name, date: s.date, type: 'حضور', time: s.outTime || '' }, 'ok') + atmBtn('del', '🗑 امسحه', { id: s.outId }, 'bad')))
+    + grp('over', 'حضور متسجل مرتين', 'الساعات ممكن تكون محسوبة مرتين. امسح الزيادة', F.over, s => line(s, atmBtn('dup', '🗑 امسح التسجيل ده', { id: s.inId, out: s.outId || '' }, 'bad')))
+    + grp('long', `شفت أطول من ${ATM_LONG} ساعة`, 'غالبًا الانصراف اتسجل متأخر', F.long)
+    + grp('short', 'شفت أقل من نص ساعة', 'غالبًا ضغطة بالغلط', F.short)
+    + grp('est', 'نسي يسجل انصراف', 'ساعاته محسوبة بمتوسط شفته، مش بالوقت الحقيقي', F.est, s => line(s, s.outId ? '' : atmBtn('add', '➕ الانصراف الحقيقي', { emp: s.name, date: s.date, type: 'انصراف', time: s.inTime || '' }, 'ok'))))
+    || '<p class="atm-note">مفيش سجلات غلط في الشهر ده.</p>');
+
+  // ── تحليل الشهر ──
+  const dayV = Array.from({ length: nDays }, (_, i) => {
+    const d = `${M}-${String(i + 1).padStart(2, '0')}`, a = ok.filter(s => s.date === d);
+    return { x: String(i + 1), v: atmSum(a, s => s.hours), tip: `${atmDay(d)}\n${a.length ? `${atmH(atmSum(a, s => s.hours))} ساعة\n${[...new Set(a.map(s => s.name))].join('، ')}` : 'مفيش حضور'}` };
+  });
+  const wDays = [...new Set(ok.map(s => s.date))];
+  // التغطية: متوسط عدد الموجودين في كل ساعة. النهارده مش داخل علشان لسه مخلصش
+  const covD = wDays.filter(d => d !== today), cov = new Array(24).fill(0);
+  ok.filter(s => s.date !== today).forEach(s => {
+    let a = s.inRec._dt.getTime(); const z = a + s.hours * 3600000;
+    while (a < z) { const h = new Date(a), n = Math.min(z, new Date(a).setMinutes(60, 0, 0)); cov[h.getHours()] += (n - a) / 3600000; a = n; }
+  });
+  const covI = Array.from({ length: 24 }, (_, i) => { const h = (i + 7) % 24, v = covD.length ? cov[h] / covD.length : 0; return { h, x: `${h % 12 || 12}${h < 12 ? 'ص' : 'م'}`, v, tip: `من ${atmT(h + ':00')} لـ ${atmT((h + 1) % 24 + ':00')}\nفي المتوسط ${atmH(v)} موظف` }; });
+  const WD = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+  const wd = WD.map((n, i) => {
+    const ds = covD.filter(d => (new Date(d + 'T12:00').getDay() + 1) % 7 === i);
+    return { n, v: ds.length ? atmSum(ok.filter(s => ds.includes(s.date)), s => s.hours) / ds.length : 0, c: ds.length };
+  });
+  const wMax = Math.max(...wd.map(w => w.v), 0.001);
+  const ins = [];
+  const act = st.filter(s => s.hours > 0);
+  if (act.length) {
+    ins.push(`الأكتر ساعات: <b>${esc(act[0].name)}</b> بـ ${atmH(act[0].hours)} ساعة في ${act[0].days} يوم، يعني ${atmH(act[0].perDay)} ساعة في اليوم.`);
+    if (canCmp) {
+      const ch = act.concat(st.filter(s => !s.hours)).map(s => ({ n: s.name, d: s.hours - (prevH[s.name] || 0) })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+      if (ch && Math.abs(ch.d) >= 5) ins.push(`أكبر تغيير عن ${isCur ? 'نفس المدة الشهر اللي فات' : 'الشهر اللي قبله'}: <b>${esc(ch.n)}</b> ${ch.d > 0 ? 'زاد' : 'قل'} ${atmH(Math.abs(ch.d))} ساعة.`);
+    }
+    const wk = covI.filter(c => c.v > 0.05);
+    if (wk.length > 2) {
+      const hi = wk.reduce((a, b) => b.v > a.v ? b : a);
+      ins.push(`أكتر وقت فيه موظفين: من ${atmT(hi.h + ':00')} لـ ${atmT((hi.h + 1) % 24 + ':00')}، بمتوسط ${atmH(hi.v)} موظف.`);
+    }
+    const lt = act.filter(s => s.late?.length).sort((a, b) => b.late.length - a.late.length)[0];
+    if (lt) ins.push(`أكتر واحد اتأخر عن معاده المعتاد: <b>${esc(lt.name)}</b>، ${lt.late.length} مرة بأكتر من ${ATM_LATE} دقيقة.`);
+    if (F.est.length) {
+      const eh = atmSum(F.est, s => s.hours), top = [...act].sort((a, b) => b.est.length - a.est.length)[0];
+      ins.push({ w: 1, t: `${atmH(eh)} ساعة (${atmN(eh / hours * 100)}% من الشهر) محسوبة بالمتوسط علشان حد نسي الانصراف. الأكتر: <b>${esc(top.name)}</b> ${top.est.length} مرة.` });
+    }
+  }
+  atmSet('atmH_stats', ok.length ? `${atmH(hours)} ساعة في ${wDays.length} يوم، بمتوسط ${atmH(hours / wDays.length)} في اليوم` : 'مفيش بيانات');
+  atmSet('atmB_stats', ok.length ? `<ul class="atm-ins">${ins.map(i => i.t ? `<li class="w">${i.t}</li>` : `<li>${i}</li>`).join('')}</ul>
+    <p class="atm-h">ساعات الشغل كل يوم</p>${atmCols(dayV, nDays > 20 ? 2 : 1, v => atmH(v) + ' س')}
+    <div class="atm-2"><div><p class="atm-h">كام موظف موجود في كل ساعة</p><p class="atm-note">متوسط الشهر من غير النهارده. الأعمدة القصيرة هي الأوقات اللي الصيدلية فيها أقل ناس.</p>${atmCols(covI, 2, v => atmH(v))}</div>
+    <div><p class="atm-h">متوسط ساعات كل يوم في الأسبوع</p><p class="atm-note">مجموع ساعات كل الموظفين في اليوم.</p>${wd.map(w => `<div class="atm-hb"><span>${w.n}</span><div><u style="width:${(w.v / wMax * 100).toFixed(1)}%"></u></div><b>${w.c ? atmH(w.v) + ' س' : '—'}</b></div>`).join('')}</div></div>`
+    : '<p class="atm-note">مفيش حضور متسجل في الشهر ده.</p>');
+
+  // ── أداء كل موظف ──
+  const mx = Math.max(...st.map(s => s.hours), 0.001);
+  atmSet('atmH_emps', act.length ? `${act.length} موظف، من ${atmH(act[act.length - 1].hours)} لـ ${atmH(act[0].hours)} ساعة` : 'مفيش بيانات');
+  atmSet('atmB_emps', `<div class="tbl-w"><table><thead><tr><th>الموظف</th><th>الساعات</th>${canCmp ? '<th>عن الشهر اللي فات</th>' : ''}<th>أيام الحضور</th><th>متوسط اليوم</th><th>بييجي عادةً</th><th>بيمشي عادةً</th><th>تأخير</th><th>نسي انصراف</th><th></th></tr></thead><tbody>
+    ${st.map(s => { const d = s.hours - (prevH[s.name] || 0); return `<tr><td><b>${esc(s.name)}</b></td>
+      <td><b>${atmH(s.hours)}</b> س<span class="atm-meter"><i style="width:${(s.hours / mx * 100).toFixed(1)}%"></i></span></td>
+      ${canCmp ? `<td>${Math.abs(d) < 0.5 ? '—' : (d > 0 ? '▲ ' : '▼ ') + atmH(Math.abs(d)) + ' س'}</td>` : ''}
+      <td>${s.days} <span class="atm-u">من ${lastD}</span></td><td>${s.days ? atmH(s.perDay) + ' س' : '—'}</td>
+      <td>${s.days ? (s.steady ? atmT(atmFromMin(s.med)) : `<span class="atm-u">${s.days < 5 ? 'أيامه قليلة' : 'مواعيده بتتغير'}</span>`) : '—'}</td>
+      <td>${s.days && s.steady && s.medOut != null ? atmT(atmFromMin(s.medOut)) : '—'}</td>
+      <td>${s.late == null ? '—' : s.late.length ? `<span data-tip="${esc(s.late.sort().map(x => atmDay(x)).join('\n'))}">${s.late.length} مرة</span>` : '0'}</td>
+      <td>${s.est.length ? `<span class="atm-warn">${s.est.length} مرة</span>` : '0'}</td>
+      <td>${atmBtn('rep', 'التقرير', { emp: s.name })}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="atm-note" style="margin-top:10px">«بييجي عادةً» هو وسط مواعيد حضوره في الشهر. التأخير يعني جه بعده بأكتر من ${ATM_LATE} دقيقة، ومش بيتحسب للي مواعيده بتتغير، لأن النظام مفيهوش جدول ورديات. مفيش أي خصم مبني عليه.</p>`);
+
+  // ── جدول الأيام ──
+  const cell = {}; sess.forEach(s => { const k = s.name + '|' + s.date; const c = cell[k] = cell[k] || { h: 0, a: [] }; c.h += s.hours || 0; c.a.push(s); });
+  const cMax = Math.max(12, ...Object.values(cell).map(c => c.h));
+  atmSet('atmH_grid', 'ساعات كل موظف يوم بيوم');
+  atmSet('atmB_grid', `<div class="tbl-w"><table class="atm-heat"><thead><tr><th class="n">الموظف</th><th class="tot">المجموع</th>${dayV.map(d => `<th>${d.x}</th>`).join('')}</tr></thead><tbody>
+    ${st.map(s => `<tr><td class="n">${esc(s.name)}</td><td class="tot">${atmH(s.hours)}</td>${dayV.map((_, i) => {
+      const d = `${M}-${String(i + 1).padStart(2, '0')}`, c = cell[s.name + '|' + d];
+      if (!c) return `<td class="c" style="color:var(--text3)!important" data-tip="${esc(s.name + '\n' + atmDay(d) + '\n' + (i + 1 > lastD ? 'لسه ماجاش' : 'مفيش حضور'))}">${i + 1 > lastD ? '' : '·'}</td>`;
+      const p = Math.round(c.h / cMax * 85), cls = c.a.some(x => x.error) ? 'err' : c.a.some(x => x.isLive) ? 'live' : c.a.some(atmIsEst) ? 'est' : '';
+      return `<td class="c ${cls}" style="--p:${p}%" data-tip="${esc(s.name + '\n' + atmDay(d) + '\n' + c.a.map(x => `${x.inTime ? atmT(x.inTime) : 'من غير حضور'} لـ ${x.outTime ? atmT(x.outTime) : 'دلوقتي'}${atmIsEst(x) ? ' (بالمتوسط)' : ''}`).join('\n'))}">${c.h ? atmH(c.h) : '!'}</td>`;
+    }).join('')}</tr>`).join('')}
+    <tr><td class="n">المجموع</td><td class="tot">${atmH(hours)}</td>${dayV.map(d => `<td>${d.v ? atmN(d.v) : ''}</td>`).join('')}</tr></tbody></table></div>
+    <div class="atm-lg"><span>اللون الأقوى = ساعات أكتر</span><span><i style="outline:2px solid var(--atm-ok);outline-offset:-2px"></i>موجود دلوقتي</span><span><i style="outline:2px dotted var(--atm-warn);outline-offset:-2px"></i>نسي الانصراف، بالمتوسط</span><span><i style="outline:2px solid var(--atm-bad);outline-offset:-2px"></i>انصراف من غير حضور</span></div>`);
+
+  // ── السجل ──
+  const badIds = new Set([...F.noIn, ...F.over, ...F.long, ...F.short, ...F.est]);
+  const L = sess.filter(s => (!atmLogF.emp || s.name === atmLogF.emp) && (!atmLogF.from || s.date >= atmLogF.from) && (!atmLogF.to || s.date <= atmLogF.to) && (!atmLogF.bad || badIds.has(s)));
+  const lDays = [...new Set(L.map(s => s.date))];
+  const filt = atmLogF.emp || atmLogF.from || atmLogF.to || atmLogF.bad;
+  atmSet('atmH_log', `${sess.length} شفت في ${new Set(sess.map(s => s.date)).size} يوم، مع التعديل والحذف`);
+  const man = r => /إدخال يدوي|تقفيل يدوي/.test(r?.notes || '') ? ` <span class="atm-u" data-tip="${esc(r.notes)}">✍️ المدير</span>` : '';
+  atmSet('atmB_log', `<div class="atm-log-f"><select aria-label="الموظف" onchange="atmLogSet('emp',this.value)"><option value="">كل الموظفين</option>${listed.map(n => `<option value="${esc(n)}" ${n === atmLogF.emp ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <label>من <input type="date" min="${M}-01" max="${M}-${nDays}" value="${atmLogF.from}" onchange="atmLogSet('from',this.value)"></label><label>لـ <input type="date" min="${M}-01" max="${M}-${nDays}" value="${atmLogF.to}" onchange="atmLogSet('to',this.value)"></label>
+    <label><input type="checkbox" ${atmLogF.bad ? 'checked' : ''} onchange="atmLogSet('bad',this.checked)"> اللي محتاج مراجعة بس</label>${filt ? atmBtn('clear', '✕ امسح الفلتر') : ''}<span class="atm-s atm-sp">${L.length} شفت، ${atmH(atmSum(L, s => s.hours))} ساعة</span></div>
+    ${lDays.map((d, i) => { const a = L.filter(s => s.date === d); return `<details class="atm-in" data-k="d${d}" ${i < 1 || filt && lDays.length < 6 ? 'open' : ''}><summary><b>${atmDay(d)}</b><span class="atm-s">${new Set(a.map(s => s.name)).size} موظف، ${atmH(atmSum(a, s => s.hours))} ساعة</span>${a.some(s => badIds.has(s)) ? '<span class="atm-pill atm-warn">⚠️ محتاج مراجعة</span>' : ''}</summary><div>
+      ${a.map(s => `<div class="atm-row"><b>${esc(s.name)}</b>
+        <span>${s.inTime ? `حضر ${atmT(s.inTime)}${man(s.inRec)} <button class="atm-ic" title="تعديل الحضور" data-act="edit" data-id="${s.inId}">✏️</button>` : '<span class="atm-bad">مفيش حضور</span>'}</span>
+        <span>${s.isLive ? '<span class="atm-ok">لسه موجود</span>' : s.outTime ? `مشي ${atmT(s.outTime)}${s.outDate && s.outDate !== s.date ? ' <span class="atm-u">(تاني يوم)</span>' : ''}${man(s.outRec)}${s.outId ? ` <button class="atm-ic" title="تعديل الانصراف" data-act="edit" data-id="${s.outId}">✏️</button>` : ''}` : '—'}</span>
+        <b>${s.error ? '—' : atmH(s.hours) + ' س'}</b>
+        <span>${s.error ? '<span class="atm-pill atm-bad">⚠️ من غير حضور</span>' : F.over.includes(s) ? '<span class="atm-pill atm-bad">⚠️ حضور مرتين</span>' : atmIsEst(s) ? '<span class="atm-pill atm-warn">⏱ محسوب بالمتوسط</span>' : F.long.includes(s) ? '<span class="atm-pill atm-bad">⚠️ طويل زيادة</span>' : F.short.includes(s) ? '<span class="atm-pill atm-bad">⚠️ قصير زيادة</span>' : ''}</span>
+        <span style="white-space:nowrap">${s.isLive ? atmBtn('add', '⏹ انصراف', { emp: s.name, date: s.date, type: 'انصراف', time: s.inTime }) : ''}${s.error ? atmBtn('add', '➕ حضور', { emp: s.name, date: s.date, type: 'حضور', time: s.outTime || '' }) : ''}
+          ${s.inId ? `<button class="atm-ic" data-act="del" data-id="${s.inId}">🗑 الحضور</button>` : ''}${s.outId ? `<button class="atm-ic" data-act="del" data-id="${s.outId}">🗑 الانصراف</button>` : ''}</span></div>`).join('')}</div></details>`; }).join('') || '<p class="atm-note">مفيش سجلات بالفلتر ده.</p>'}`);
+
+  // ── الرواتب ──
+  atmSet('atmH_pay', atmPayRows.length ? `باقي ${atmN(left)} ج من ${atmN(P('gross') + P('inc'))} ج` : 'مفيش رواتب مفعّلة');
+  atmSet('atmB_pay', atmPayRows.length ? `<div class="atm-pay"><div><span>الرواتب المستحقة</span><b>${atmN(P('gross'))} ج</b></div><div><span>حوافز</span><b>+ ${atmN(P('inc'))} ج</b></div><div><span>اتصرف</span><b>− ${atmN(P('paid'))} ج</b></div><div><span>خصومات</span><b>− ${atmN(P('ded'))} ج</b></div><div><span>باقي يتصرف</span><b class="atm-ok">${atmN(left)} ج</b></div>${over.length ? `<div><span>ساحبين زيادة</span><b class="atm-bad">${atmN(-atmSum(over, r => r.net))} ج</b></div>` : ''}</div>
+    ${isCur ? '<p class="atm-note">الراتب الثابت محسوب للشهر كله، واللي بالساعة محسوب لحد دلوقتي.</p>' : ''}
+    ${atmPayRows.map(r => { const due = r.gross + r.inc - r.ded, pc = due > 0 ? Math.min(100, r.paid / due * 100) : 0;
+      return `<details class="atm-in p" data-k="p${esc(r.name)}"><summary><b>${esc(r.name)}</b><span class="atm-pill">${r.mode === 'fixed' ? 'راتب ثابت' : r.mode === 'manual' ? 'مكتوب بالإيد للشهر ده' : 'بالساعة'}</span><span class="atm-s">${due > 0 ? `اتصرف ${atmN(pc)}%` : 'مفيش مستحق'}</span><span class="atm-nets ${r.net > 0.5 ? 'atm-ok' : r.net < -0.5 ? 'atm-bad' : ''}">${r.net > 0.5 ? `باقي ${atmN(r.net)} ج` : r.net < -0.5 ? `ساحب زيادة ${atmN(-r.net)} ج` : (due > 0 ? '✅ خالص' : '—')}</span></summary><div>
+        <div class="atm-pay"><div><span>الراتب</span><b>${atmN(r.gross)} ج</b></div><div><span>حوافز</span><b>+ ${atmN(r.inc)} ج</b></div><div><span>اتصرف</span><b>− ${atmN(r.paid)} ج</b></div><div><span>خصومات</span><b>− ${atmN(r.ded)} ج</b></div><div><span>ساعات الشهر</span><b>${atmH(r.hours + r.extra)} س</b></div>${r.gross > 0 && r.hours + r.extra > 0 ? `<div><span>تكلفة الساعة الفعلية</span><b>${atmH(r.gross / (r.hours + r.extra))} ج</b></div>` : ''}</div>
+        <p class="atm-note">الحساب: ${attBaseNote(r, r.hours, atmH)}</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.84rem"><label>➕ ساعات زيادة <input class="atm-inp" type="number" min="0" step="0.5" value="${r.extra || ''}" placeholder="0" data-emp="${esc(r.name)}" data-month="${M}" oninput="attSetExtra(this)" onchange="this.blur()"></label>
+          <span class="atm-u">${r.mode === 'manual' ? 'هتتحسب لما ترجّع الراتب للحساب التلقائي' : r.hourVal ? `الساعة بـ ${atmN(r.hourVal, 1)} ج` : 'مش بتتحسب في الشهر ده'}</span>
+          ${r.mode === 'manual' ? atmBtn('auto', `↺ ارجع للحساب التلقائي (${atmN(r.auto)} ج)`, { emp: r.name }) : ''}${atmBtn('rep', 'التقرير والصرف', { emp: r.name }, 'pri')}</div></div></details>`; }).join('')}
+    ${atmBtn('csv', '📥 نزّل الرواتب إكسيل (CSV)')}` : '<p class="atm-note">فعّل الراتب للموظفين من الإعدادات.</p>');
+
+  // ── تقرير موظف + الإعدادات ──
+  const sel = document.getElementById('attRepEmp'), keep = sel.value;
+  atmSet('attRepEmp', '<option value="">اختار موظف</option>' + attEmpNames.map(n => `<option value="${esc(n)}">${esc(n)}${isAttOn(n) ? '' : ' (من غير بصمة)'}</option>`).join(''));
+  if (keep && attEmpNames.includes(keep)) sel.value = keep;
+  atmSet('atmH_rep', 'الأيام والراتب والحوافز والخصومات، وصرف الباقي');
+  atmReport(false);
+  atmSet('atmH_set', 'الموظفين، المرتبات، الأكواد، والتنبيه');
+  atmSet('atmB_set', `<p class="atm-note">«بالساعة»: المبلغ هو تمن ساعة واحدة كل يوم لمدة شهر (26 يوم)، مش تمن الساعة الواحدة. يعني 500 ج لواحد بيشتغل 8 ساعات في اليوم = 4,000 ج في الشهر.</p>
+    ${attEmpNames.map(n => { const a = isAttOn(n), s = isSalOn(n), fx = attSalaryTypes[n] === 'fixed', v = (fx ? attFixedSalaries[n] : attRates[n]) || '', e = esc(n);
+      return `<div class="at-rate-row"><b>${e}</b>
+        <button type="button" class="atm-btn ${a ? 'ok' : 'off'}" data-emp="${e}" onclick="attToggleAtt(this)">${a ? '✓ الحضور شغال' : 'الحضور واقف'}</button>
+        <button type="button" class="atm-btn ${s ? 'ok' : 'off'}" data-emp="${e}" onclick="attToggleSalEmp(this)">${s ? '✓ له راتب' : 'من غير راتب'}</button>
+        <span>${s ? `<button type="button" class="atm-btn" data-emp="${e}" onclick="attToggleSalaryType(this.dataset.emp)" title="دوس علشان تغيّر النظام">${fx ? 'راتب ثابت' : 'بالساعة'} ⇄</button>
+          <input class="atm-inp at-rate-inp" type="number" min="0" value="${v}" placeholder="0" data-emp="${e}" aria-label="المبلغ"> <button type="button" class="atm-btn pri" data-emp="${e}" onclick="attSaveRate(this)">حفظ</button>
+          <span class="atm-u">${fx ? 'ج في الشهر' : v ? `الساعة الفعلية ${atmN(v / 26, 2)} ج` : 'ج لساعة كل يوم'}</span>` : ''}</span>
+        <span style="white-space:nowrap"><button type="button" class="atm-ic" data-emp="${e}" onclick="attRenameEmployee(this.dataset.emp)">✏️ الاسم</button><button type="button" class="atm-ic atm-bad" data-emp="${e}" onclick="attRemoveEmployee(this.dataset.emp)">✕ حذف</button></span></div>`; }).join('')}
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input type="text" class="fel" id="newEmpName" placeholder="اسم الموظف الجديد" style="flex:1;min-width:170px"><button type="button" class="atm-btn pri" onclick="attAddEmployee()">➕ إضافة موظف</button><button type="button" class="atm-btn" onclick="attActivateAllEmployees()">شغّل الحضور للكل</button></div>`);
+}
+
+// تقرير الموظف القديم زي ما هو؛ بيتعاد رسمه لما بياناته تتغير بس، ومن غير ما يقفل التفاصيل المفتوحة
+function atmReport(force) {
+  const box = document.getElementById('attEmpReport'), n = document.getElementById('attRepEmp')?.value;
+  if (!box || !document.getElementById('atmS_rep').open) return;
+  if (!force && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const r = n && atmPayRows.find(x => x.name === n);
+  const sig = JSON.stringify([n, attFilter.month, r, n && attRecords.filter(x => x.name === n).map(x => x.id + x.date + x.time)]);
+  if (!force && sig === atmRepSig) return;
+  atmRepSig = sig;
+  const ids = ['attSalIncentivesDrawer', 'attSalWithdrawnDrawer', 'attSalDiscDrawer'];
+  const open = ids.filter(i => document.getElementById(i)?.style.display === 'block');
+  attShowEmpReport();
+  open.forEach(i => { const e = document.getElementById(i); if (e) e.style.display = 'block'; });
+}
+
+function atmCSV() {
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const mode = { fixed: 'ثابت', manual: 'يدوي', hourly: 'بالساعة' };
+  const rows = [['الاسم', 'ساعات فعلية', 'ساعات إضافية', 'النظام', 'الراتب المستحق', 'الحوافز', 'اتصرف', 'الخصومات', 'صافي المتبقي'],
+    ...atmPayRows.map(r => [r.name, r.hours.toFixed(2), r.extra.toFixed(2), mode[r.mode], r.gross, r.inc, r.paid, r.ded, Math.round(r.net * 100) / 100])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `رواتب_${attFilter.month}.csv`;
+  a.click();
+  toast('📥 تم تصدير جدول الرواتب');
+}
+
 // ── Admin / All-Employees View ──
 function attRenderAdmin() {
   const isAdm = (me && me.role === 'admin');
+  if (isAdm) { atmRender(); return; }
+  atmUnmount();
   const today = todayStr();
   const allSess = attBuildSessions(attRecords);
 
@@ -17106,24 +17736,8 @@ function attShowEmpReport() {
   });
 
   // ── الراتب والحوافز والمسحوبات والخصومات ──
-  const isFixed = attSalaryTypes[name] === 'fixed';
-  const manKey = `${month}__${name}`;
-  const manualSal = attManualSalaries[manKey];
-
-  let baseSalary = 0;
-  let salarySource = ''; // 'manual' | 'fixed' | 'hourly'
-
-  if (manualSal !== undefined && manualSal !== null && manualSal !== '') {
-    baseSalary = parseFloat(manualSal) || 0;
-    salarySource = 'manual';
-  } else if (isFixed) {
-    baseSalary = parseFloat(attFixedSalaries[name]) || 0;
-    salarySource = 'fixed';
-  } else {
-    const rate = attRates[name] || 0;
-    baseSalary = rate > 0 ? Math.round((totalHrs / 26) * rate) : 0;
-    salarySource = 'hourly';
-  }
+  const baseInfo = attBaseSalary(name, month, totalTracked);
+  const baseSalary = baseInfo.base;
 
   const incKey = `${month}__${name}`;
   const manualIncAmt = parseFloat(attIncentives[incKey]) || 0;
@@ -17235,35 +17849,23 @@ function attShowEmpReport() {
         <div class="at-kv" style="font-size:.95rem;">${maxDay} <span class="at-ku">(${workMap[maxDay].toFixed(1)}س)</span></div>
       </div>` : ''}
 
-      <!-- 1. الراتب الأساسي (إدخال يدوي وتعديل مباشر) -->
-      <div class="at-kpi at-kpi-o" style="padding:12px 16px;border-color:rgba(237,137,54,.5);background:rgba(237,137,54,.05);" title="الراتب الأساسي للموظف لهذا الشهر">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <div class="at-kl" style="color:#f6ad55;font-weight:800;">💰 الراتب الأساسي</div>
-          <span id="attRepSalaryBadge" style="font-size:.68rem;padding:2px 7px;border-radius:5px;font-weight:800;
-            background:${salarySource==='manual'?'rgba(124,58,237,.2)':(salarySource==='fixed'?'rgba(72,187,120,.2)':'rgba(99,179,237,.2)')};
-            color:${salarySource==='manual'?'#b794f4':(salarySource==='fixed'?'#68d391':'#63b3ed')};">
-            ${salarySource==='manual'?'✏️ إدخال يدوي':(salarySource==='fixed'?'💵 راتب ثابت':'⏱️ ساعات عمل')}
-          </span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <input type="number" min="0" step="50"
-            id="attRepBaseSalaryInp"
-            style="width:125px;padding:4px 8px;font-size:1.15rem;font-weight:900;border-radius:8px;border:1.5px solid rgba(237,137,54,.6);background:var(--bg1);color:#f6ad55;text-align:center;"
-            value="${baseSalary > 0 ? baseSalary : ''}" placeholder="0"
-            data-emp="${esc(name)}" data-month="${month}"
-            data-dailyinc="${dailyIncAmt}"
-            data-dailyinccash="${dailyIncCashNow}"
-            data-salwithdrawn="${salWithdrawnAmt}"
-            data-withdrawn="${totalWithdrawnAmt}"
-            data-deduct="${discAmt}"
-            oninput="attOnBaseSalaryInput(this)"
-            onchange="attSaveManualSalaryDirect(this)"
-            title="أدخل أو عدل الراتب الأساسي لهذا الشهر بالجنيه"/>
-          <span style="font-weight:800;color:#f6ad55;font-size:.9rem;">ج</span>
-        </div>
-        <div style="font-size:.7rem;color:var(--text3);margin-top:4px;" id="attRepBaseSalaryDesc">
-          ${salarySource==='fixed' ? 'راتب ثابت شهري معتمد (يمكنك تعديله هنا لهذا الشهر)' : (salarySource==='hourly' ? `محسوب من ساعات العمل (${totalHrs.toFixed(1)}س × ${attRates[name]||0} ج/س)` : 'تم إدخاله يدوياً لهذا الشهر')}
-        </div>
+    </div>
+    <div class="at-kl" style="font-size:.88rem;font-weight:800;margin:4px 0 8px;">الراتب والحساب</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px;">
+      <!-- 1. الراتب الأساسي: محسوب، والمدير بيزود ساعات بس -->
+      <div class="at-kpi at-kpi-o" style="padding:12px 16px;border-color:rgba(237,137,54,.5);background:rgba(237,137,54,.05);">
+        <div class="at-kl" style="color:#ed8936;font-weight:800;">💰 الراتب الأساسي</div>
+        <div class="at-kv" style="color:#ed8936;"><span id="attRepBaseSalaryVal">${fmt(baseSalary)}</span> <span class="at-ku">ج</span></div>
+        <div style="font-size:.72rem;color:var(--text3);margin:3px 0 8px;" id="attRepBaseSalaryDesc">${attBaseNote(baseInfo, totalTracked)}</div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;color:var(--text2);">➕ ساعات زيادة
+          <input type="number" min="0" step="0.5" value="${extraHrs || ''}" placeholder="0"
+            style="width:74px;padding:4px 6px;font-size:1rem;font-weight:800;border-radius:8px;border:1.5px solid rgba(237,137,54,.6);background:var(--bg1);color:var(--text);text-align:center;"
+            data-emp="${esc(name)}" data-month="${month}" data-tracked="${totalTracked}"
+            oninput="attRepExtraInput(this)" onchange="this.blur()"/></label>
+        <div style="font-size:.7rem;color:var(--text3);margin-top:4px;">${baseInfo.manual !== null ? 'هتتحسب لما ترجّع الراتب للحساب التلقائي' : baseInfo.hourVal ? `الساعة الزيادة بـ ${fmt(Math.round(baseInfo.hourVal * 10) / 10)} ج` : 'مش بتتحسب في الشهر ده'}</div>
+        ${baseInfo.manual !== null ? `<button type="button" data-emp="${esc(name)}" onclick="attBackToAuto(this.dataset.emp,'${month}')" style="margin-top:8px;padding:5px 10px;border-radius:8px;border:1px solid #ed8936;background:none;color:#ed8936;font:800 .76rem 'Tajawal',sans-serif;cursor:pointer;">↺ ارجع للحساب التلقائي (${fmt(baseInfo.auto)} ج)</button>` : ''}
+        <input type="hidden" id="attRepBaseSalaryInp" value="${baseSalary}"
+          data-dailyinc="${dailyIncAmt}" data-withdrawn="${totalWithdrawnAmt}" data-deduct="${discAmt}"/>
       </div>
 
       <!-- 2. حوافز ومكافآت القيود ولعبة الحظ -->
@@ -17489,62 +18091,6 @@ async function attSaveIncentiveDirect(inp) {
     attUpdateSalaryTableIncentive(name, val);
   } catch(e) {
     toast('❌ خطأ في حفظ الحافز: ' + (e.message || e), false);
-  }
-}
-
-let _baseSalSaveTimer = null;
-function attOnBaseSalaryInput(inp) {
-  const name  = inp.dataset.emp;
-  const month = inp.dataset.month;
-  const raw   = inp.value.trim();
-  const manKey = `${month}__${name}`;
-
-  if (raw === '') {
-    delete attManualSalaries[manKey];
-  } else {
-    attManualSalaries[manKey] = Math.max(0, parseFloat(raw) || 0);
-  }
-
-  // تحديث فوري للحسابات في الـ DOM
-  attUpdateEmpReportCalculations(name, month);
-
-  clearTimeout(_baseSalSaveTimer);
-  _baseSalSaveTimer = setTimeout(async () => {
-    try {
-      await sbSetMeta('attendanceManualSalaries', attManualSalaries);
-      if (raw !== '') toast(`✅ تم حفظ الراتب الأساسي لـ "${name}": ${fmt(attManualSalaries[manKey])} ج`);
-      attRenderAdmin();
-    } catch(e) {
-      toast('❌ خطأ في حفظ الراتب: ' + (e.message || e), false);
-    }
-  }, 800);
-}
-
-async function attSaveManualSalaryDirect(inp) {
-  clearTimeout(_baseSalSaveTimer);
-  const name  = inp.dataset.emp;
-  const month = inp.dataset.month;
-  const raw   = inp.value.trim();
-  const manKey = `${month}__${name}`;
-
-  if (raw === '') {
-    delete attManualSalaries[manKey];
-    try {
-      await sbSetMeta('attendanceManualSalaries', attManualSalaries);
-      toast(`ℹ️ تم إعادة تعيين الراتب الأساسي لـ "${name}" للنظام الافتراضي`);
-      attRenderAdmin();
-    } catch(e) {
-      toast('❌ خطأ في الحفظ: ' + (e.message || e), false);
-    }
-  } else {
-    attManualSalaries[manKey] = Math.max(0, parseFloat(raw) || 0);
-    try {
-      await sbSetMeta('attendanceManualSalaries', attManualSalaries);
-      toast(`✅ تم حفظ الراتب الأساسي لـ "${name}": ${fmt(attManualSalaries[manKey])} ج`);
-      attRenderAdmin();
-    } catch(e) {
-      toast('❌ خطأ في الحفظ: ' + (e.message || e), false);
-    }
   }
 }
 
@@ -17829,7 +18375,7 @@ async function attSaveRate(btn) {
     attRates[name] = val;
     try {
       await sbSetMeta('attendanceRates', attRates);
-      toast(`✅ سعر ساعة "${name}": ${val} ج/س`);
+      toast(`✅ "${name}": ${val} ج في الشهر عن كل ساعة يومية`);
     } catch(e) {
       toast('❌ '+arErr(e), false);
     }
