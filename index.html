@@ -2978,7 +2978,7 @@ function ensureXLSX() {
               <div id="hOverseasProgress" style="background:linear-gradient(90deg,#f59e0b,#10b981);height:100%;width:0%;transition:width 0.4s ease;border-radius:10px;"></div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:0.62rem;color:var(--text3);">
-              <span id="hOverseasDueDate">⏳ استحقاق: 16 الشهر</span>
+              <span id="hOverseasDueDate">⏳ استحقاق: يوم 1</span>
               <span id="hOverseasPct" style="font-weight:800;color:#f59e0b;">0%</span>
             </div>
           </div>
@@ -4284,7 +4284,7 @@ function ensureXLSX() {
               <span id="osCardRemBadge" class="badge" style="background:rgba(239,68,68,0.15);color:#ef4444;font-size:0.68rem;padding:2px 6px;">مستحق</span>
             </div>
             <div id="osCardRemaining" style="font-size:1.45rem;font-weight:900;color:#ef4444;">0 ج</div>
-            <div style="font-size:0.7rem;color:var(--text3);margin-top:4px;" id="osCardDueCountDown">استحقاق: 16 الشهر</div>
+            <div style="font-size:0.7rem;color:var(--text3);margin-top:4px;" id="osCardDueCountDown">استحقاق: يوم 1</div>
           </div>
 
           <!-- Card 4: موعد استحقاق السداد -->
@@ -4293,8 +4293,8 @@ function ensureXLSX() {
               <span style="font-size:0.78rem;font-weight:700;color:var(--text2);">📅 موعد استحقاق السداد</span>
               <span id="osCardDueDateBadge" class="badge" style="background:rgba(245,158,11,0.15);color:#f59e0b;font-size:0.68rem;padding:2px 6px;">نهاية الدورة</span>
             </div>
-            <div id="osCardDueDateVal" style="font-size:1.45rem;font-weight:900;color:var(--text1);">16 الشهر</div>
-            <div style="font-size:0.7rem;color:var(--text3);margin-top:4px;" id="osCardCycleSub">فواتير وسداد: 17 السابق إلى 16 الحالي</div>
+            <div id="osCardDueDateVal" style="font-size:1.45rem;font-weight:900;color:var(--text1);">يوم 1</div>
+            <div style="font-size:0.7rem;color:var(--text3);margin-top:4px;" id="osCardCycleSub">فواتير: 17 السابق إلى 16 الحالي</div>
           </div>
         </div>
 
@@ -4308,9 +4308,9 @@ function ensureXLSX() {
             <div id="osProgressBar" style="background:linear-gradient(90deg,#f59e0b,#10b981);height:100%;width:0%;transition:width 0.4s ease;border-radius:10px;"></div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:0.72rem;color:var(--text3);">
-            <span>بداية الفواتير والسداد: 17 الشهر السابق</span>
-            <span id="osProgressNote">⏳ فترة الفواتير والسداد المتزامنة: من 17 السابق إلى 16 الحالي</span>
-            <span>نهاية الدورة والاستحقاق: 16 الشهر الحالي</span>
+            <span>بداية الفواتير: 17 الشهر السابق</span>
+            <span id="osProgressNote">⏳ فترة الفواتير: من 17 السابق إلى 16 الحالي</span>
+            <span>نهاية الدورة: 16، والسداد يوم 1 في الشهر اللي بعده</span>
           </div>
         </div>
 
@@ -14202,14 +14202,17 @@ function getOverseasCycleInfo(ym) {
   const invStartDate = `${prevYStr}-${prevMStr}-17`;
   const invEndDate = `${yStr}-${mStr}-16`;
 
-  const lastDay = 16; // نهاية الدورة وموعد الاستحقاق يوم 16
-  const dueDate = invEndDate;
+  // نهاية الدورة يوم 16، والسداد يوم 1 في الشهر اللي بعده (فواتير 17/12 لحد 16/1 تتسدد 1/2)
+  const lastDay = 16;
+  const dueYear = month === 12 ? year + 1 : year, dueMonth = month === 12 ? 1 : month + 1;
+  const dueDate = `${dueYear}-${String(dueMonth).padStart(2, '0')}-01`;
 
   const monthNamesAr = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   const monthName = monthNamesAr[month - 1];
   const prevMonthName = monthNamesAr[prevMonth - 1];
+  const dueText = `1 ${monthNamesAr[dueMonth - 1]}`;
   const shortLabel = `${monthName} ${year} (17 ${prevMonthName}–16 ${monthName})`;
-  const cycleLabel = `دورة ${monthName} ${year} (فواتير وسداد: 17 ${prevMonthName} إلى 16 ${monthName})`;
+  const cycleLabel = `دورة ${monthName} ${year} (فواتير: 17 ${prevMonthName} إلى 16 ${monthName})`;
 
   return {
     cycleKey: ym,
@@ -14220,6 +14223,8 @@ function getOverseasCycleInfo(ym) {
     invStartDate,
     invEndDate,
     dueDate,
+    dueText,
+    dueYear,
     lastDay,
     monthName,
     prevMonthName,
@@ -14263,6 +14268,18 @@ async function saveOverseasClaimTarget(cycleKey, amount) {
   }
 }
 
+// مطالبة أوفرسيز من PharmaFly بعد المرتجعات. محفوظة على جهاز المدير بس، ومابتغيرش المطالبة المسجلة ولا أي قيد
+let overseasFly = {};
+try { overseasFly = JSON.parse(localStorage.getItem('asafra_overseas_fly')) || {}; } catch (e) {}
+function overseasFlyNet(k) { return me && me.role === 'admin' ? +overseasFly[k] || 0 : 0; }
+function overseasFlyTake(list) {
+  if (!me || me.role !== 'admin' || !Array.isArray(list)) return;
+  const next = {};
+  for (const c of list.slice(0, 24)) if (c && /^\d{4}-\d{2}$/.test(c.k) && +c.net > 0 && +c.net < 1e8) next[c.k] = Math.round(+c.net * 100) / 100;
+  overseasFly = next;
+  try { localStorage.setItem('asafra_overseas_fly', JSON.stringify(next)); } catch (e) {}
+  updateOverseasClaimSummary();
+}
 function getOverseasCycleData(cycleKey) {
   const info = getOverseasCycleInfo(cycleKey);
   const target = parseFloat(overseasClaims[info.cycleKey]) || 0;
@@ -14296,13 +14313,14 @@ function getOverseasCycleData(cycleKey) {
   });
   const invoicesSum = invoices.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
 
-  const effectiveTarget = target > 0 ? target : invoicesSum;
+  const flyNet = overseasFlyNet(info.cycleKey), effectiveTarget = flyNet || (target > 0 ? target : invoicesSum);
   const remaining = Math.max(0, effectiveTarget - paidSum);
   const progressPct = effectiveTarget > 0 ? Math.min(100, Math.round((paidSum / effectiveTarget) * 100)) : (paidSum > 0 ? 100 : 0);
 
   return {
     info,
     target,
+    flyNet,
     invoices,
     invoicesSum,
     effectiveTarget,
@@ -14361,7 +14379,7 @@ function updateOverseasClaimSummary() {
   if (elTarget) elTarget.textContent = `${fmt(data.effectiveTarget)} ج`;
   if (elProg) elProg.style.width = `${data.progressPct}%`;
   if (elPct) elPct.textContent = `${data.progressPct}%`;
-  if (elDue) elDue.textContent = `⏳ استحقاق: ${data.info.lastDay} ${data.info.monthName}`;
+  if (elDue) elDue.textContent = `⏳ استحقاق: ${data.info.dueText}`;
   if (elCycleBadge) elCycleBadge.textContent = `دورة ${data.info.shortLabel}`;
 
   // 2. Topbar and Sidebar Badges
@@ -14454,7 +14472,7 @@ function renderOverseasPane(cycleKey) {
   if (cTarget) cTarget.textContent = `${fmt(data.effectiveTarget)} ج`;
   const cTargetSub = document.getElementById('osCardTargetSub');
   if (cTargetSub) {
-    cTargetSub.textContent = data.target > 0 ? 'محدد يدوياً في الإعدادات' : 'محسوب تلقائياً من فواتير الدورة';
+    cTargetSub.textContent = data.flyNet ? 'من فواتير PharmaFly بعد المرتجعات' : data.target > 0 ? 'محدد يدوياً في الإعدادات' : 'محسوب تلقائياً من فواتير الدورة';
   }
 
   const cPaid = document.getElementById('osCardPaid');
@@ -14474,16 +14492,16 @@ function renderOverseasPane(cycleKey) {
   }
   const cDueCount = document.getElementById('osCardDueCountDown');
   if (cDueCount) {
-    cDueCount.textContent = `موعد الاستحقاق: ${data.info.lastDay} ${data.info.monthName}`;
+    cDueCount.textContent = `موعد الاستحقاق: ${data.info.dueText}`;
   }
 
   // Card 4: موعد استحقاق السداد
   const cDueVal = document.getElementById('osCardDueDateVal');
-  if (cDueVal) cDueVal.textContent = `16 ${data.info.monthName}`;
+  if (cDueVal) cDueVal.textContent = data.info.dueText;
   const cDueBadge = document.getElementById('osCardDueDateBadge');
-  if (cDueBadge) cDueBadge.textContent = `نهاية الدورة`;
+  if (cDueBadge) cDueBadge.textContent = `بعد نهاية الدورة`;
   const cCycleSub = document.getElementById('osCardCycleSub');
-  if (cCycleSub) cCycleSub.textContent = `فواتير وسداد: 17 ${data.info.prevMonthName} ← 16 ${data.info.monthName}`;
+  if (cCycleSub) cCycleSub.textContent = `فواتير: 17 ${data.info.prevMonthName} ← 16 ${data.info.monthName}`;
 
   // Update Progress Bar
   const progText = document.getElementById('osProgressText');
@@ -14496,7 +14514,7 @@ function renderOverseasPane(cycleKey) {
   }
   const progNote = document.getElementById('osProgressNote');
   if (progNote) {
-    progNote.textContent = `⏳ فترة الفواتير والسداد: من 17 ${data.info.prevMonthName} إلى 16 ${data.info.monthName}`;
+    progNote.textContent = `⏳ فترة الفواتير: من 17 ${data.info.prevMonthName} إلى 16 ${data.info.monthName}`;
   }
 
   // Update Badges on Subtabs
@@ -14646,7 +14664,7 @@ function onSetOverseasCycleChange() {
     note.innerHTML = `
       دورة (${data.info.shortLabel}): 
       المسدد بالسيستم في هذه الفترة: <b style="color:#10b981;">${fmt(data.paidSum)} ج</b> (${data.payments.length} سدادات) 
-      | استحقاق الدورة: <b style="color:#f59e0b;">16 ${data.info.monthName}</b>
+      | استحقاق الدورة: <b style="color:#f59e0b;">${data.info.dueText}</b>
     `;
   }
 }
@@ -14998,7 +15016,7 @@ function exportOverseasExcel() {
   const summaryRows = [
     { 'البيان': 'دورة المطالبة', 'القيمة': data.info.cycleLabel },
     { 'البيان': 'فترة سداد الدورة', 'القيمة': `من ${data.payStartDate} إلى ${data.payEndDate}` },
-    { 'البيان': 'موعد استحقاق السداد', 'القيمة': `${data.info.lastDay} ${data.info.monthName} ${data.info.year}` },
+    { 'البيان': 'موعد استحقاق السداد', 'القيمة': `${data.info.dueText} ${data.info.dueYear}` },
     { 'البيان': 'إجمالي المطلوب للمطالبة', 'القيمة': data.effectiveTarget },
     { 'البيان': 'إجمالي المسدد للدورة', 'القيمة': data.paidSum },
     { 'البيان': 'المتبقي المطلوب سداده', 'القيمة': data.remaining },
@@ -15119,7 +15137,7 @@ function printOverseasStatement() {
 
       <div style="margin-top:20px;display:flex;justify-content:space-between;font-size:12px;color:#666;">
         <div>تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG-u-nu-latn')} ${new Date().toLocaleTimeString('ar-EG-u-nu-latn')}</div>
-        <div>موعد استحقاق السداد: ${data.info.lastDay} ${data.info.monthName} ${data.info.year}</div>
+        <div>موعد استحقاق السداد: ${data.info.dueText} ${data.info.dueYear}</div>
       </div>
 
       ${'<' + 'script>'}
@@ -21615,13 +21633,25 @@ function fcDraw(id, type, labels, datasets, o = {}) {
   const vAxis = { grid: { color: C.grid }, beginAtZero: o.zero !== false, ticks: { color: C.ink, font, maxTicksLimit: 6, callback: v => o.fmt ? o.fmt(v) : fmt(v) } };
   const cAxis = { grid: { display: false }, ticks: { color: C.ink, font, autoSkip: !o.h && !o.all, maxRotation: o.all ? 60 : 0 } };
   fcCharts.push(new Chart(el, { type, data: { labels, datasets }, options: {
-    responsive: true, maintainAspectRatio: false, layout: { padding: { left: 16 } }, indexAxis: o.h ? 'y' : 'x', interaction: { mode: 'index', axis: o.h ? 'y' : 'x', intersect: false },
+    responsive: true, maintainAspectRatio: false, layout: { padding: o.h ? { left: 16 } : { right: 16 } }, indexAxis: o.h ? 'y' : 'x', interaction: { mode: 'index', axis: o.h ? 'y' : 'x', intersect: false },
     plugins: { legend: { display: datasets.length > 1, rtl: true, labels: { color: C.ink, font, boxWidth: 12 } },
       tooltip: { rtl: true, titleFont: font, bodyFont: font, callbacks: { title: i => o.titles ? o.titles[i[0].dataIndex] : i[0].label,
         label: c => { const v = Array.isArray(c.raw) ? c.raw[1] - c.raw[0] : c.raw; return (c.dataset.label ? c.dataset.label + ': ' : '') + (o.tip ? o.tip[c.dataIndex] : val(v)); } } } },
-    scales: o.h ? { x: { ...vAxis, reverse: true }, y: { ...cAxis, position: 'right' } } : { x: { ...cAxis, reverse: true }, y: { ...vAxis, position: 'right' } },
+    scales: o.h ? { x: { ...vAxis, reverse: true }, y: { ...cAxis, position: 'right' } } : { x: cAxis, y: vAxis },
     onClick: o.click ? (ev, els) => { if (els.length) o.click(els[0].index); } : undefined } }));
 }
+// كروم ممكن يمسح الرسومات من الذاكرة (الجهاز نام أو كارت الشاشة اتعاد تشغيله)، فالرسم يرجع فاضي أو بنص حجمه. هنا بيترسم تاني بمقاسه
+function chartsHeal() {
+  if (typeof Chart === 'undefined') return;
+  for (const c of Object.values(Chart.instances)) try {
+    if (!c.ctx || c.ctx.getTransform().a === c.currentDevicePixelRatio) continue;
+    c.currentDevicePixelRatio = null; c.resize(); c.update('none');
+  } catch (e) {}
+}
+document.addEventListener('contextrestored', () => setTimeout(chartsHeal, 0), true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(chartsHeal, 0); });
+window.addEventListener('focus', chartsHeal);
+document.addEventListener('pointermove', e => { if (e.target.tagName === 'CANVAS') chartsHeal(); }, { capture: true, passive: true });
 const fcBarDs = (label, data, color) => ({ label, data, backgroundColor: color, borderRadius: 4, maxBarThickness: 26 });
 const fcLineDs = (label, data, color, dash) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0, borderDash: dash ? [5, 4] : [], spanGaps: true });
 const fcChBox = (id, title, h) => `<div class="fc-box"><div class="fc-h">${title}</div><div class="fc-ch"${h ? ` style="height:${h}px"` : ''}><canvas id="${id}"></canvas></div></div>`;
@@ -21662,10 +21692,10 @@ async function fcFlyShow() {
   fcFlyMsg('بوصل للبرنامج اللي بيقرا PharmaFly على الجهاز ده… لو المتصفح سألك عن الوصول لبرامج الجهاز، دوس «سماح» (Allow).');
   try { await fetch(FC_FLY + '/up', { mode: 'no-cors', cache: 'no-store' }); }
   catch (e) {
-    let no = false; // اللي لسه «prompt» بعد الفشل يبقى السؤال اتقفل من غير سماح
-    for (const name of ['loopback-network', 'local-network-access']) try { no = (await navigator.permissions.query({ name })).state !== 'granted'; break; } catch (x) {}
-    return fcFlyMsg(no ? 'المتصفح ممنوع يوصل لبرنامج PharmaFly. دوس على العلامة اللي جنب عنوان الموقع فوق، واسمح بالوصول لبرامج الجهاز، وبعدها «جرّب تاني».'
-      : 'الجزء ده بيفتح على جهاز المدير بس، ولازم برنامج PharmaFly للمدير يكون شغال عليه. شغّله من open.cmd في فولدر pharmafly-local وبعدها «جرّب تاني».', true);
+    let no = false; // denied بس هو المنع. لو لسه «prompt» يبقى البرنامج واقف أو السؤال اتقفل
+    for (const name of ['loopback-network', 'local-network-access']) try { no = (await navigator.permissions.query({ name })).state === 'denied'; break; } catch (x) {}
+    return fcFlyMsg(no ? 'المتصفح ممنوع يوصل لبرنامج PharmaFly. دوس على العلامة اللي على شمال عنوان الموقع فوق، وشغّل Apps on device (في النسخ القديمة اسمه Local network access)، وبعدها اعمل تحديث للصفحة.'
+      : 'الجزء ده بيفتح على جهاز المدير بس، ولازم برنامج PharmaFly للمدير يكون شغال عليه. شغّله من open.cmd في فولدر pharmafly-local وبعدها «جرّب تاني». لو المتصفح سألك عن الوصول لبرامج الجهاز، دوس «سماح» (Allow).', true);
   }
   if (!me || me.role !== 'admin' || el.querySelector('iframe')) return;
   const f = document.createElement('iframe');
@@ -21676,7 +21706,15 @@ window.addEventListener('message', e => {
   const f = e.origin === FC_FLY && document.querySelector('#fcFly iframe');
   if (f && e.source === f.contentWindow && e.data && e.data.fly === 'height') f.style.height = Math.min(20000, Math.max(300, +e.data.h || 0)) + 'px';
   if (f && e.source === f.contentWindow && e.data && e.data.fly === 'overpay') fcFlyPay(e.data);
+  if (f && e.source === f.contentWindow && e.data && e.data.fly === 'claims') overseasFlyTake(e.data.list);
+  if (f && e.source === f.contentWindow && e.data && e.data.fly === 'who') fcFlyWho(f.contentWindow);
 });
+// دخول المدير من غير كلمة سر: البرنامج اللي على جهازه بيتأكد بنفسه من جوجل ومن جدول المستخدمين إن ده حساب المدير
+async function fcFlyWho(w) {
+  let t = '';
+  try { if (me && me.role === 'admin' && auth.currentUser) t = await auth.currentUser.getIdToken(); } catch (e) {}
+  w.postMessage({ fly: 'session', t }, FC_FLY);
+}
 // سداد أوفرسيز: بيفتح شاشة السداد بتاعة النظام نفسها متعبية بالمبلغ وأرقام الفواتير. مفيش قيد ولا خصم غير لما المدير يأكد فيها
 function fcFlyPay(d) {
   const amt = Math.round(+d.amount * 100) / 100, codes = (Array.isArray(d.codes) ? d.codes : []).map(String).filter(c => /^\d{4,20}$/.test(c)).slice(0, 60);
