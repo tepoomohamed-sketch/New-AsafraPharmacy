@@ -3788,10 +3788,7 @@ function ensureXLSX() {
       <!-- Reminder Settings Card -->
       <div class="att-reminder-card">
         <span style="font-size:1.2rem;">🔔</span>
-        <label for="attReminderHoursInp">تنبيه بعد</label>
-        <input type="number" id="attReminderHoursInp" value="8" min="1" max="24"
-          onchange="attSetReminderHours(this.value)" style="width:60px;"/>
-        <label>ساعة من الحضور — يتكرر كل 15 دقيقة</label>
+        <label>تنبيه الانصراف: لو الموظف عدّى متوسط شفته بنص ساعة، ويتكرر كل 15 دقيقة</label>
         <button onclick="attRequestNotifPerm()" id="attNotifBtn"
           style="background:rgba(237,137,54,.2);border:1px solid rgba(237,137,54,.4);color:#ed8936;border-radius:8px;padding:5px 14px;font-size:.8rem;font-weight:700;cursor:pointer;">
           🔔 تفعيل الإشعارات
@@ -5113,7 +5110,6 @@ function isSalOn(name) { return !attSalOff.has(name); }
 
 // ── نظام التنبيه بانتهاء ساعات العمل ──
 let attReminderInt   = null;           // setInterval handle
-let attReminderHours = 8;              // ساعات العمل قبل التنبيه (قابل للتعديل)
 let attAlerted       = {};             // { empName: lastAlertMs } — آخر وقت تنبيه لكل موظف
 
 // ═══════════════════════════════════════════
@@ -15576,7 +15572,7 @@ function showAttNotification(name, elapsedHrs) {
   const m = Math.round((elapsedHrs - h) * 60);
   const msg = `${name} — مضى ${h} ساعة ${m > 0 ? 'و' + m + ' دقيقة' : ''} منذ تسجيل الحضور. الرجاء تسجيل الانصراف.`;
   // ── Browser notification (فقط لو الإذن ممنوح) ──
-  if (Notification.permission === 'granted') {
+  if ('Notification' in window && Notification.permission === 'granted') {
     try {
       new Notification('🔔 تذكير الانصراف — صيدلية العصافرة', {
         body: msg,
@@ -15630,36 +15626,35 @@ function attShowInAppBanner(name, h, m) {
   setTimeout(() => banner.remove(), 45000);
 }
 
-// ─ تحديث ساعات التنبيه ─
-function attSetReminderHours(val) {
-  const v = parseFloat(val);
-  if (!isNaN(v) && v > 0) attReminderHours = v;
+// ─ التنبيه بيبدأ بعد متوسط شفت الموظف نفسه بنص ساعة ─
+// المتوسط من الشفتات الحقيقية بس: من غير نسيان الانصراف ولا التسجيل المكرر. أقل من 5 شفتات = 8 ساعات
+const ATT_ALERT_MARGIN = 0.5, ATT_ALERT_DEFAULT = 8, ATT_ALERT_MIN = 5;
+function attAlertInfo(name) {
+  const sess = attBuildSessions(attRecords.filter(r => r.name === name));
+  const over = new Set(atmFlags(sess).over);
+  const h = sess.filter(s => !s.error && !s.isLive && !atmIsEst(s) && !over.has(s) && s.hours >= 3 && s.hours <= 14).map(s => s.hours);
+  const known = h.length >= ATT_ALERT_MIN;
+  const avg = known ? h.reduce((a, b) => a + b, 0) / h.length : ATT_ALERT_DEFAULT;
+  return { avg, known, after: avg + ATT_ALERT_MARGIN };
 }
 
 // ─ الفحص الدوري: لكل موظف له جلسة مفتوحة اليوم ─
 function checkAttReminders() {
-  if (!attEmpNames.length || !attRecords.length) return;
-  const now = Date.now();
+  if (!me || !attEmpNames.length || !attRecords.length) return;
+  const now = Date.now() + (_attServerTsDiff || 0);
   const FIFTEEN_MIN = 15 * 60 * 1000;
-  const thresholdMs = attReminderHours * 3600 * 1000;
 
   attEmpNames.filter(isAttOn).forEach(name => {
-    // جلسات مفتوحة اليوم فقط
-    const today = localDateStr(new Date());
-    const openSessions = attGetUnmatchedSessions(name).filter(s => s.date === today);
-    if (!openSessions.length) return;
-
-    // أقدم جلسة مفتوحة اليوم
-    const sess = openSessions[0];
-    if (!sess.inTime) return;
+    // الشفت المفتوح دلوقتي، حتى لو بدأ امبارح بالليل
+    const sess = attGetActiveLiveSession(name);
+    if (!sess) return;
 
     // حساب الوقت المنقضي منذ الحضور
-    const [hh, mm] = sess.inTime.split(':').map(Number);
-    const checkInMs = new Date(today + 'T' + sess.inTime.padStart(5,'0') + ':00').getTime();
+    const checkInMs = new Date(sess.date + 'T' + sess.inTime).getTime();
     if (isNaN(checkInMs)) return;
     const elapsed = now - checkInMs;
 
-    if (elapsed < thresholdMs) return; // لم يمر الوقت الكافي بعد
+    if (elapsed < attAlertInfo(name).after * 3600000) return; // لسه في حدود شفته العادي
 
     // هل مضت 15 دقيقة منذ آخر تنبيه؟
     const lastAlert = attAlerted[name] || 0;
@@ -15752,6 +15747,13 @@ function listenAttendance() {
   listenAttMeta();
   unsubAtt = () => { sb.removeChannel(sbChanAtt); sb.removeChannel(sbChanAttMeta); };
 }
+
+// تنبيه الانصراف يشتغل حتى لو تاب الحضور ماتفتحش بعد الدخول
+setInterval(() => {
+  if (!me || !sb || unsubAtt) return;
+  if (!attEmpNames.length) loadAttMeta();
+  listenAttendance();
+}, 60 * 1000);
 
 // ── Real-time sync for attendance meta toggles ──
 function listenAttMeta() {
@@ -16396,7 +16398,7 @@ function atmMount() {
     rep: `<select id="attRepEmp" class="fel" style="width:100%;max-width:360px;margin-bottom:14px;" aria-label="اختار الموظف"></select><div id="attEmpReport"></div>`,
     set: `<details class="atm-in" data-k="s1" open><summary><b>الموظفين والمرتبات</b><span class="atm-s">تشغيل الحضور والراتب، ونظام الحساب، والمبلغ</span></summary><div id="atmB_set"></div></details>
       <details class="atm-in" id="atmCodes"><summary><b>أكواد تسجيل البنود</b><span class="atm-s">مين يقدر يسجل بنود بكوده</span></summary><div><div class="at-emp-sec" id="empCodesAdminBox"></div></div></details>
-      <details class="atm-in"><summary><b>تنبيه نسيان الانصراف</b><span class="atm-s">بعد كام ساعة من الحضور</span></summary><div id="atmRemSlot"></div></details>`
+      <details class="atm-in"><summary><b>تنبيه نسيان الانصراف</b><span class="atm-s">بعد متوسط شفت كل موظف بنص ساعة</span></summary><div><div id="atmRemSlot"></div><div id="atmB_rem" style="margin-top:10px"></div></div></details>`
   };
   root.innerHTML = `<div class="atm-bar" id="atmBar"></div><div class="atm-kpis" id="atmKpis"></div>`
     + ATM_SECS.map(([k, t]) => `<details class="atm-sec" id="atmS_${k}" ${atmOpen.has(k) ? 'open' : ''}>
@@ -16801,6 +16803,7 @@ function atmRender() {
   atmSet('atmH_rep', 'الأيام والراتب والحوافز والخصومات، وصرف الباقي');
   atmReport(false);
   atmSet('atmH_set', 'الموظفين، المرتبات، الأكواد، والتنبيه');
+  atmSet('atmB_rem', names.map(n => { const a = attAlertInfo(n), m = Math.round(a.after * 60); return `<p class="atm-note" style="margin:0"><b>${esc(n)}</b>: ${a.known ? `متوسط شفته ${atmH(a.avg)} ساعة` : 'شفتاته قليلة، فمحسوب على 8 ساعات'}، والتنبيه بعد ${Math.floor(m / 60)} ساعة${m % 60 ? ` و${m % 60} دقيقة` : ''}</p>`; }).join(''));
   atmSet('atmB_set', `<p class="atm-note">«بالساعة»: المبلغ هو تمن ساعة واحدة كل يوم لمدة شهر (26 يوم)، مش تمن الساعة الواحدة. يعني 500 ج لواحد بيشتغل 8 ساعات في اليوم = 4,000 ج في الشهر.</p>
     ${attEmpNames.map(n => { const a = isAttOn(n), s = isSalOn(n), fx = attSalaryTypes[n] === 'fixed', v = (fx ? attFixedSalaries[n] : attRates[n]) || '', e = esc(n);
       return `<div class="at-rate-row"><b>${e}</b>
