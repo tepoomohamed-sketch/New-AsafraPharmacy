@@ -2919,11 +2919,6 @@ function ensureXLSX() {
           <span class="saliim-item-icon">👥</span>
           <span>متابعة العملاء</span>
         </div>
-        <div class="saliim-nav-item" data-tab="tasks" id="navItemTasks" onclick="swTab('tasks', this)">
-          <span class="saliim-item-icon">📌</span>
-          <span>المهام والتاسكات</span>
-          <span class="badge" id="navTasksBadge" style="display:none;background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:0.68rem;margin-right:auto;font-weight:900;">0</span>
-        </div>
         <div class="saliim-group-title" id="navGroupReports">📈 التقارير والمؤشرات</div>
         <div class="saliim-nav-item" data-tab="salesdb" id="navItemSalesDb" onclick="swTab('salesdb', this)">
           <span class="saliim-item-icon">📊</span>
@@ -2939,15 +2934,6 @@ function ensureXLSX() {
         <div class="saliim-nav-item" data-tab="att" onclick="swTab('att', this)">
           <span class="saliim-item-icon">⏱</span>
           <span>الحضور والانصراف</span>
-        </div>
-        <div class="saliim-nav-item" id="navItemSalaryAdj" onclick="openSalaryAdjApprovalModal(); toggleSidebar(false);">
-          <span class="saliim-item-icon">🎁</span>
-          <span>حركات الخصومات والمكافآت</span>
-          <span class="badge" id="navSalaryAdjBadge" style="display:none;background:#ec4899;color:#fff;border-radius:10px;padding:1px 6px;font-size:0.68rem;margin-right:auto;font-weight:900;">0</span>
-        </div>
-        <div class="saliim-nav-item" id="navItemLuckyWheel" onclick="openLuckyWheelModal(); toggleSidebar(false);">
-          <span class="saliim-item-icon">🎡</span>
-          <span>لعبة الحظ</span>
         </div>
         <div class="saliim-nav-item" data-tab="users" id="navItemUsers" onclick="swTab('users', this)">
           <span class="saliim-item-icon">👥</span>
@@ -3229,31 +3215,8 @@ function ensureXLSX() {
         <div class="content" style="padding:0;max-width:100%;">
 <div class="pane" id="pane-add">
       <div class="card">
-        <!-- تنبيه الإدارة بوجود طلبات مكافآت وخصومات بانتظار الاعتماد -->
-        <div id="adminSalaryAdjPendingBanner" class="card" style="display:none;margin-bottom:12px;border:1.5px solid #ec4899;background:linear-gradient(135deg,rgba(236,72,153,0.08),rgba(147,51,234,0.06));padding:10px 14px;border-radius:12px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:1.3rem;">🎁</span>
-              <div>
-                <div style="font-weight:900;color:var(--text1);font-size:0.88rem;">
-                  تنبيه الإدارة: يوجد <strong style="color:#ec4899;" id="adminSalaryAdjPendingCount">0</strong> حركة مكافآت/خصومات بانتظار إجرائك
-                </div>
-                <div style="font-size:0.75rem;color:var(--text3);margin-top:2px;">
-                  يمكنك اعتمادها مع الراتب أو سدادها وصرفها نقداً فوراً من الخزينة.
-                </div>
-              </div>
-            </div>
-            <button type="button" class="btn btn-sm" onclick="openSalaryAdjApprovalModal()" style="background:#ec4899;color:#fff;border:none;border-radius:8px;font-weight:800;padding:6px 14px;cursor:pointer;box-shadow:0 3px 10px rgba(236,72,153,0.3);">
-              🎁 مراجعة وسداد الحركات ➔
-            </button>
-          </div>
-        </div>
-
         <div class="card-t" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
           <span>✏️ تسجيل قيد جديد</span>
-          <button type="button" class="btn btn-sm" onclick="openLuckyWheelModal()" style="background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(217,119,6,.25));border:1.5px solid #f59e0b;color:#f59e0b;font-weight:800;border-radius:8px;padding:3px 10px;font-size:0.78rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
-            🎡 لعبة حظ المكافآت (10 - 50 ج) 🎲
-          </button>
         </div>
         <div class="type-grid">
           <div class="type-btn tb-r on" onclick="pickType('ايرادات',this)">📈 إيرادات</div>
@@ -3299,7 +3262,6 @@ function ensureXLSX() {
           <div class="fg">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1px;">
               <label id="eAmtLbl" style="margin-bottom:0;">💵 المبلغ (جنيه)</label>
-              <button type="button" id="btnLuckyInc" onclick="openLuckyWheelModal()" style="display:none;background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(217,119,6,.25));border:1px solid #f59e0b;color:#f59e0b;padding:1px 6px;font-size:0.7rem;font-weight:800;border-radius:6px;cursor:pointer;">🎲 لِف واكسب!</button>
             </div>
             <input type="number" id="eAmt" placeholder="0" min="0" step="0.01" onkeydown="handleEntryKeyNav(event,'eAmt')"/>
           </div>
@@ -6638,11 +6600,6 @@ function renderSaliimNav() {
         + '<span class="saliim-item-icon">🏢</span><span>مطالبة أوفر سيز</span>'
         + '<span class="badge" id="navOverseasBadge" style="display:none;background:#f59e0b;color:#fff;border-radius:10px;padding:1px 6px;font-size:0.68rem;margin-right:auto;font-weight:900;">0 ج</span></div>';
 
-  // المهام والتاسكات
-  if (isAdmin) html += '<div class="saliim-nav-item" data-tab="tasks" id="navItemTasks" onclick="swTab(\'tasks\', this)">'
-        + '<span class="saliim-item-icon">📌</span><span>المهام والتاسكات</span>'
-        + '<span class="badge" id="navTasksBadge" style="display:none;background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:0.68rem;margin-right:auto;font-weight:900;">0</span></div>';
-
   // 2. التقارير والمؤشرات (للمدير)
   if (isAdmin) {
     html += '<div class="saliim-group-title">📈 التقارير والمؤشرات والرقابة</div>';
@@ -6656,15 +6613,6 @@ function renderSaliimNav() {
   html += '<div class="saliim-group-title">⏱ شؤون الموظفين والرواتب</div>';
   html += '<div class="saliim-nav-item" data-tab="att" onclick="swTab(\'att\', this)">'
         + '<span class="saliim-item-icon">⏱</span><span>الحضور والانصراف</span></div>';
-
-  // حركات الخصومات والمكافآت، والموظف بيوصلها من شاشة قيد جديد
-  if (isAdmin) html += '<div class="saliim-nav-item" id="navItemSalaryAdj" onclick="openSalaryAdjApprovalModal(); toggleSidebar(false);">'
-        + '<span class="saliim-item-icon">🎁</span><span>حركات الخصومات والمكافآت</span>'
-        + '<span class="badge" id="navSalaryAdjBadge" style="display:none;background:#ec4899;color:#fff;border-radius:10px;padding:1px 6px;font-size:0.68rem;margin-right:auto;font-weight:900;">0</span></div>';
-
-  // لعبة الحظ
-  if (isAdmin) html += '<div class="saliim-nav-item" id="navItemLuckyWheel" onclick="openLuckyWheelModal(); toggleSidebar(false);">'
-        + '<span class="saliim-item-icon">🎡</span><span>لعبة الحظ</span></div>';
 
   if (isAdmin) {
     html += '<div class="saliim-nav-item" data-tab="users" onclick="swTab(\'users\', this)">'
@@ -6737,7 +6685,6 @@ function buildApp() {
   if (sideR) sideR.textContent = me.role==='admin' ? '👑 مدير النظام' : '👤 موظف صيدلية';
 
   renderSaliimNav();
-  if (me.role === 'admin') initTasksSync();
 
   const isAdmin = me.role==='admin';
   const canCust = isAdmin;
@@ -6750,7 +6697,6 @@ function buildApp() {
     ${isAdmin ? '<div class="tab" onclick="swTab(\'fincmp\',this)">📊 التحليل المالي</div>' : ''}
     ${isAdmin ? '<div class="tab" onclick="swTab(\'salesdb\',this)">📊 تحليل المبيعات</div>' : ''}
     ${canCust ? '<div class="tab" onclick="swTab(\'custfollow\',this)">👥 العملاء</div>' : ''}
-    ${isAdmin ? '<div class="tab" onclick="swTab(\'tasks\',this)">📌 المهام</div>' : ''}
 <div class="tab" onclick="swTab('att',this)">⏱ الحضور</div>
     ${isAdmin ? '<div class="tab" onclick="swTab(\'users\',this)">👥 الموظفين</div>' : ''}
     ${isAdmin ? '<div class="tab" onclick="swTab(\'trash\',this)">🗑 المحذوفات</div>' : ''}
@@ -6768,7 +6714,6 @@ function buildApp() {
     const adminItems = [
       {tab:'add',   ico:'➕', lbl:'قيد'},
       {tab:'all',   ico:'📋', lbl:'حركات'},
-      {tab:'tasks', ico:'📌', lbl:'مهام'},
       {tab:'sum',   ico:'📊', lbl:'ملخص'},
       {tab:'att',   ico:'⏱', lbl:'حضور'},
       {tab:'set',   ico:'⚙️', lbl:'إعدادات'},
@@ -17872,10 +17817,9 @@ function attShowEmpReport() {
       </div>
 
       <!-- 2. حوافز ومكافآت القيود ولعبة الحظ -->
-      <div class="at-kpi" onclick="toggleAttDrawer('attSalIncentivesDrawer')" style="padding:12px 16px;border-color:rgba(245,158,11,.6);background:rgba(245,158,11,.06);cursor:pointer;" title="اضغط لعرض تفاصيل مكافآت القيود ولعبة الحظ">
+      <div class="at-kpi" onclick="toggleAttDrawer('attSalIncentivesDrawer')" style="padding:12px 16px;border-color:rgba(245,158,11,.6);background:rgba(245,158,11,.06);cursor:pointer;" title="اضغط لعرض تفاصيل مكافآت القيود">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <div class="at-kl" style="color:#f59e0b;font-weight:800;">🎁 حوافز القيود ولعبة الحظ</div>
-          <button onclick="event.stopPropagation();openLuckyWheelModal('${esc(name)}')" class="btn btn-xs" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:2px 8px;font-size:.72rem;font-weight:800;border-radius:6px;cursor:pointer;box-shadow:0 2px 6px rgba(245,158,11,.4);">🎡 لِف العجلة!</button>
+          <div class="at-kl" style="color:#f59e0b;font-weight:800;">🎁 حوافز القيود</div>
         </div>
         <div class="at-kv" style="color:#f59e0b;font-weight:900;">${fmt(dailyIncAmt)} <span class="at-ku">ج</span></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:.7rem;color:var(--text3);">
@@ -17972,9 +17916,8 @@ function attShowEmpReport() {
     <!-- تفاصيل حوافز القيود ولعبة الحظ -->
     <div id="attSalIncentivesDrawer" style="display:none;background:var(--bg2);border:1px solid rgba(245,158,11,.4);border-radius:10px;padding:12px;margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-        <strong style="color:#f59e0b;font-size:.85rem;">🎁 تفاصيل حوافز القيود ولعبة الحظ (${incEntries.length} مكافأة — إجمالي ${fmt(dailyIncAmt)} ج)</strong>
+        <strong style="color:#f59e0b;font-size:.85rem;">🎁 تفاصيل حوافز القيود (${incEntries.length} مكافأة — إجمالي ${fmt(dailyIncAmt)} ج)</strong>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button onclick="openLuckyWheelModal('${esc(name)}')" class="btn btn-xs" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:2px 10px;border-radius:6px;cursor:pointer;font-weight:800;">🎡 مكافأة جديدة بلعبة الحظ</button>
           <button onclick="toggleAttDrawer('attSalIncentivesDrawer')" style="background:none;border:none;color:var(--text3);cursor:pointer;">✕ إغلاق</button>
         </div>
       </div>
@@ -17999,7 +17942,7 @@ function attShowEmpReport() {
             </tr>`;
           }).join('')}
         </tbody>
-      </table></div>` : '<div style="color:var(--text3);font-size:.8rem;padding:8px;">لا توجد حوافز مسجلة لهذا الشهر بعد — اضغط زر <b>"لِف العجلة"</b> لكسب مكافأة! 🎡</div>'}
+      </table></div>` : '<div style="color:var(--text3);font-size:.8rem;padding:8px;">لا توجد حوافز مسجلة لهذا الشهر</div>'}
     </div>
 
     <!-- تفاصيل المسحوبات -->
