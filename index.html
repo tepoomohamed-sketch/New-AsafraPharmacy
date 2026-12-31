@@ -6687,6 +6687,10 @@ function buildApp() {
   renderSaliimNav();
 
   const isAdmin = me.role==='admin';
+  const discBtn = document.querySelector('#pane-add .tb-disc');
+  if (discBtn) discBtn.style.display = isAdmin ? '' : 'none';
+  if (!isAdmin && curType === 'خصومات') pickType('ايرادات', document.querySelector('#pane-add .tb-r'));
+  rebuildCoDrop();
   const canCust = isAdmin;
   document.getElementById('mainTabs').innerHTML = `
     <div class="tab on" onclick="swTab('add',this)">➕ قيد جديد</div>
@@ -7043,7 +7047,8 @@ function normAr(str) {
 
 function rebuildCoDrop() {
   const _hidden = hiddenCOS[curType] || [];
-  const raw = [...(customCos[curType] || []), ...(COS[curType] || [])].filter(x => !_hidden.includes(x));
+  const raw = [...(customCos[curType] || []), ...(COS[curType] || [])].filter(x => !_hidden.includes(x))
+    .filter(x => !(me && me.role !== 'admin' && /حوافز|مكافآت/.test(x))); // الحوافز والخصومات للمدير بس
   _allCos = Array.from(new Set(raw));
   // ── ترتيب أبجدي عربي دقيق ──
   _allCos.sort((a, b) => a.localeCompare(b, 'ar'));
@@ -7599,27 +7604,9 @@ async function doSave() {
       return;
     }
 
-    // إذا لم يكن المستخدم مديراً، يتم إرسال طلب للاعتماد ولا يُسجل مباشرة في القيود
     if (!isAdmin) {
-      try {
-        await submitSalaryAdjustmentRequest({
-          kind: isInc ? 'bonus' : 'deduction',
-          empName: inv,
-          amount: amt,
-          reason: co,
-          notes: notes,
-          date: date
-        });
-        ['eCo','eInv','eAmt','eNotes'].forEach(id=>{ const el = document.getElementById(id); if (el) el.value=''; });
-        if (typeof hideCoDrop === 'function') hideCoDrop();
-        const _sel=document.getElementById('eInvSel'); if(_sel) { _sel.value=''; _sel.style.display='none'; }
-        const _inv=document.getElementById('eInv'); if(_inv) _inv.style.display='';
-        updateSalaryAdjFormState();
-      } catch(e) {
-        toast('❌ فشل إرسال الطلب: ' + arErr(e), false);
-      } finally {
-        _resetSaveLock();
-      }
+      toast('⚠️ تسجيل الخصومات والمكافآت للمدير فقط', false);
+      _resetSaveLock();
       return;
     }
   }
@@ -18145,28 +18132,12 @@ function toggleAttDrawer(drawerId) {
 }
 
 async function quickAddDeduction(empName) {
+  if (!me || me.role !== 'admin') { toast('⚠️ تسجيل الخصومات للمدير فقط', false); return; }
   const amtStr = prompt(`تسجيل خصم جديد للموظف (${empName}):\nأدخل مبلغ الخصم (جنيه):`);
   if (!amtStr) return;
   const amt = parseFloat(amtStr);
   if (isNaN(amt) || amt <= 0) { toast('⚠️ مبلغ غير صحيح', false); return; }
   const reason = prompt(`سبب الخصم (مثل: جزاء / غياب / تأخير / تلفيات):`) || 'خصم جزاء';
-
-  const isAdmin = me && me.role === 'admin';
-  if (!isAdmin) {
-    try {
-      await submitSalaryAdjustmentRequest({
-        kind: 'deduction',
-        empName: empName,
-        amount: amt,
-        reason: reason,
-        notes: reason,
-        date: todayStr()
-      });
-    } catch(e) {
-      toast('❌ فشل إرسال الطلب: ' + arErr(e), false);
-    }
-    return;
-  }
 
   try {
     const today = todayStr();
