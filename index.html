@@ -3311,13 +3311,10 @@ function ensureXLSX() {
             <span style="font-size:1.4rem;">📦</span>
             <div>
               <div style="font-weight:900;color:#6366f1;font-size:0.92rem;">
-                بضاعة آجلة لمطالبة فارما أوفر سيز (لا تخصم من الخزينة)
+                فواتير فارما أوفر سيز مابتتسجلش هنا
               </div>
               <div style="font-size:0.8rem;color:var(--text2);margin-top:4px;line-height:1.5;">
-                سيتم تسجيل هذه الفاتورة كـ <strong>بضاعة آجلة</strong> لمتابعة مشتريات الدورة فقط، و<strong>لن يتم خصم قرش واحد من درج النقدية/العهدة</strong> (الأثر على العهدة = 0 ج).
-              </div>
-              <div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">
-                💡 لتسجيل دفعة نقدية مسددة للمطالبة من العهدة، توجه إلى شاشة <strong>مطالبة أوفر سيز</strong> واضغط على زر <strong>➕ إضافة سداد جديد</strong>.
+                سجّل الفاتورة في <strong>PharmaFly</strong> بس، وهي بتوصل لمطالبة أوفر سيز لوحدها.
               </div>
             </div>
           </div>
@@ -4079,30 +4076,25 @@ function ensureXLSX() {
           </div>
         </div>
 
-        <!-- Subtab 2: فواتير البضاعة الآجلة للدورة -->
+        <!-- Subtab 2: فواتير الدورة من PharmaFly -->
         <div id="osSubPaneInvoices" class="os-subpane" style="display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
             <div style="font-size:0.85rem;font-weight:700;color:var(--text1);">
-              📦 فواتير البضاعة الآجلة المسجلة لدورة المطالبة (لا تمس الخزينة إطلاقاً):
+              📦 فواتير أوفر سيز من PharmaFly (بتيجي لوحدها، ومابتتسجلش يدوي):
+              <div id="osFlyWhen" style="font-size:0.75rem;color:var(--text3);font-weight:600;margin-top:2px;"></div>
             </div>
-            <div style="font-size:0.8rem;color:var(--text2);display:flex;align-items:center;gap:12px;">
-              <span>إجمالي فواتير الدورة: <strong id="osInvoicesSumText" style="color:#6366f1;">0 ج</strong></span>
-              <button type="button" class="btn btn-sm" onclick="swTab('add'); selectOverseasInPaneAdd();" style="background:#6366f1;color:#fff;border-radius:8px;font-weight:700;padding:4px 10px;border:none;cursor:pointer;">
-                ➕ تسجيل فاتورة بضاعة جديدة
-              </button>
-            </div>
+            <span style="font-size:0.8rem;color:var(--text2);">إجمالي الدورة بعد المرتجعات: <strong id="osInvoicesSumText" style="color:#6366f1;">—</strong></span>
           </div>
           <div class="tbl-wrap" style="border:1px solid var(--border);border-radius:10px;overflow-x:auto;">
             <table class="tbl" style="width:100%;font-size:0.84rem;">
               <thead>
                 <tr>
-                  <th style="width:110px;">تاريخ الفاتورة</th>
-                  <th style="width:120px;">رقم الفاتورة</th>
-                  <th style="width:130px;">المبلغ (جنيه)</th>
-                  <th>البيان والملاحظات</th>
-                  <th style="width:110px;">الموظف</th>
-                  <th style="width:120px;">الوقت</th>
-                  <th style="width:80px;text-align:center;">إجراء</th>
+                  <th>تاريخ الفاتورة</th>
+                  <th>رقم الفاتورة</th>
+                  <th>مبلغ الفاتورة</th>
+                  <th>المرتجع</th>
+                  <th>الصافي</th>
+                  <th>الباقي عليك</th>
                 </tr>
               </thead>
               <tbody id="osInvoicesTableBody">
@@ -4116,7 +4108,7 @@ function ensureXLSX() {
         <div id="osSubPaneHistory" class="os-subpane" style="display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
             <div style="font-size:0.85rem;font-weight:700;color:var(--text1);">
-              جميع قيود وفواتير ودفعات فارما أوفر سيز المسجلة بالنظام:
+              فواتير أوفر سيز من PharmaFly، والسدادات المسجلة في النظام:
             </div>
             <button type="button" class="btn btn-sm btn-ghost" onclick="openSupplierLedgerModal('فارما اوفر سيز')" style="border:1px solid var(--border);">
               📖 فتح في كشف حساب الموردين الشامل
@@ -5777,7 +5769,6 @@ async function empCodesOnRemove(name) {
     settleSelectedWalletDebts: 'تسوية محفظة',
     settleAllWalletDebts: 'تسوية محفظة',
     submitOverseasPayment: 'سداد أوفر سيز',
-    deleteOverseasInvoice: 'حذف فاتورة أوفر سيز',
     deleteOverseasPayment: 'حذف سداد أوفر سيز',
     quickAddDeduction: 'خصم موظف',
     attPayRemainingSalary: 'صرف راتب',
@@ -5795,7 +5786,6 @@ async function empCodesOnRemove(name) {
   settleSelectedWalletDebts = withEmployeeCode(settleSelectedWalletDebts, map.settleSelectedWalletDebts);
   settleAllWalletDebts = withEmployeeCode(settleAllWalletDebts, map.settleAllWalletDebts);
   submitOverseasPayment = withEmployeeCode(submitOverseasPayment, map.submitOverseasPayment);
-  deleteOverseasInvoice = withEmployeeCode(deleteOverseasInvoice, map.deleteOverseasInvoice);
   deleteOverseasPayment = withEmployeeCode(deleteOverseasPayment, map.deleteOverseasPayment);
   quickAddDeduction = withEmployeeCode(quickAddDeduction, map.quickAddDeduction);
   attPayRemainingSalary = withEmployeeCode(attPayRemainingSalary, map.attPayRemainingSalary);
@@ -6857,7 +6847,7 @@ function swTab(name, el) {
   if (name==='sum')   renderSum();
   if (name==='att')   { if (!unsubAtt) listenAttendance(); renderAttPane(); }
   if (name==='fincmp')    { initFinCmp(); }
-  if (name==='overseas')  { renderOverseasPane(); }
+  if (name==='overseas')  { overseasFlyPull(); renderOverseasPane(); }
   if (name==='salesdb')   { saInit(); }
   if (name==='monthcmp')  { initMonthCmp(); }
   if (name==='custfollow'){
@@ -7518,6 +7508,8 @@ async function doSave() {
 
   if (!date) { toast('⚠️ أدخل التاريخ',false); _resetSaveLock(); return; }
   if (!co)   { toast('⚠️ اختر البند أو الشركة من القائمة',false); _resetSaveLock(); return; }
+  // فواتير أوفر سيز بتيجي من PharmaFly، والسداد من شاشة المطالبة، فمفيش حاجة منهم بتتسجل هنا
+  if (isOverseasCompany(co)) { toast('⚠️ فواتير أوفر سيز بتتسجل في PharmaFly بس، وبتوصل للنظام لوحدها', false); _resetSaveLock(); updateSalaryAdjFormState(); return; }
   if (!_allCos.includes(co)) {
     toast('🚫 غير مسموح: يجب اختيار بند موجود بالقائمة فقط — لا يمكن تسجيل اسم غير موجود!', false);
     const el = document.getElementById('eCo');
@@ -7983,6 +7975,8 @@ async function saveEdit() {
     if (nEl) { nEl.focus(); nEl.classList.add('shake-alert'); setTimeout(()=>nEl.classList.remove('shake-alert'), 500); }
     return;
   }
+
+  if (isOverseasCompany(co) && !isOverseasCompany(entries.find(x => x.id === id)?.company)) { showErr('⚠️ فواتير أوفر سيز بتتسجل في PharmaFly بس، وبتوصل للنظام لوحدها'); return; }
 
   const btn = document.getElementById('editSaveBtn');
   btn.textContent='⏳ جاري الحفظ...'; btn.disabled=true;
@@ -13852,13 +13846,35 @@ async function saveOverseasClaimTarget(cycleKey, amount) {
 let overseasFly = {};
 try { overseasFly = JSON.parse(localStorage.getItem('asafra_overseas_fly')) || {}; } catch (e) {}
 function overseasFlyNet(k) { return me && me.role === 'admin' ? +overseasFly[k] || 0 : 0; }
-function overseasFlyTake(list) {
+// فواتيرها ومرتجعاتها واحدة واحدة: [الدورة، رقم الفاتورة، اليوم، المبلغ، المرتجع، الباقي]. الباقي null = دورة مقفولة
+let overseasBills = { at: 0, rows: [] }, overseasFlyAsked = 0, overseasFlyOff = false;
+try { const b = JSON.parse(localStorage.getItem('asafra_overseas_bills')); if (b && Array.isArray(b.rows)) overseasBills = b; } catch (e) {}
+function overseasFlyRows(k) { return me && me.role === 'admin' ? overseasBills.rows.filter(r => !k || r[0] === k).sort((a, b) => b[2].localeCompare(a[2]) || String(b[1]).localeCompare(String(a[1]))) : []; }
+function overseasFlyTake(list, rows) {
   if (!me || me.role !== 'admin' || !Array.isArray(list)) return;
   const next = {};
   for (const c of list.slice(0, 24)) if (c && /^\d{4}-\d{2}$/.test(c.k) && +c.net > 0 && +c.net < 1e8) next[c.k] = Math.round(+c.net * 100) / 100;
   overseasFly = next;
   try { localStorage.setItem('asafra_overseas_fly', JSON.stringify(next)); } catch (e) {}
+  if (Array.isArray(rows)) {
+    const n = v => Math.round((+v || 0) * 100) / 100;
+    overseasBills = { at: Date.now(), rows: rows.slice(0, 5000).filter(r => Array.isArray(r) && /^\d{4}-\d{2}$/.test(r[0]) && /^\d{4}-\d{2}-\d{2}$/.test(r[2])).map(r => [r[0], String(r[1] || '').slice(0, 30), r[2], n(r[3]), n(r[4]), r[5] === null ? null : n(r[5])]) };
+    try { localStorage.setItem('asafra_overseas_bills', JSON.stringify(overseasBills)); } catch (e) {}
+  }
+  overseasFlyOff = false;
+  if (fcRaw && Array.isArray(rows)) { fcRows = fcOverseas(fcRaw); if (fcTab !== 'fly' && document.getElementById('pane-fincmp')?.classList.contains('on')) fcRender(); }
+  const f = document.getElementById('osFlyFrame'); if (f) setTimeout(() => f.remove(), 0);
   updateOverseasClaimSummary();
+}
+// لما شاشة المطالبة تتفتح بنسأل البرنامج اللي على جهاز المدير عن آخر فواتير. الأجهزة التانية مابتسألش
+async function overseasFlyPull() {
+  if (!me || me.role !== 'admin' || Date.now() - overseasFlyAsked < 60000 || !(Object.keys(overseasFly).length || overseasBills.at)) return;
+  overseasFlyAsked = Date.now();
+  try { await fetch(FC_FLY + '/up', { mode: 'no-cors', cache: 'no-store' }); } catch (e) { overseasFlyOff = true; renderOverseasInvoicesTable(); return; }
+  document.getElementById('osFlyFrame')?.remove();
+  const f = document.createElement('iframe'); f.id = 'osFlyFrame'; f.title = 'PharmaFly'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+  f.style.cssText = 'position:fixed;width:1px;height:1px;border:0;opacity:0;pointer-events:none;bottom:0;right:0;'; f.src = FC_FLY + '/fin';
+  document.body.append(f); setTimeout(() => f.remove(), 60000);
 }
 function getOverseasCycleData(cycleKey) {
   const info = getOverseasCycleInfo(cycleKey);
@@ -14020,7 +14036,7 @@ function renderOverseasPane(cycleKey) {
   const dtTo = document.getElementById('osCycleDateTo');
   if (dtTo) dtTo.textContent = `16 ${data.info.monthName} ${data.info.year}`;
   const dtDue = document.getElementById('osCycleDueDate');
-  if (dtDue) dtDue.textContent = `16 ${data.info.monthName} ${data.info.year}`;
+  if (dtDue) dtDue.textContent = `${data.info.dueText} ${data.info.dueYear}`;
 
   const periodTxt = document.getElementById('osCyclePeriodText');
   if (periodTxt) {
@@ -14052,7 +14068,7 @@ function renderOverseasPane(cycleKey) {
   if (cTarget) cTarget.textContent = `${fmt(data.effectiveTarget)} ج`;
   const cTargetSub = document.getElementById('osCardTargetSub');
   if (cTargetSub) {
-    cTargetSub.textContent = data.flyNet ? 'من فواتير PharmaFly بعد المرتجعات' : data.target > 0 ? 'محدد يدوياً في الإعدادات' : 'محسوب تلقائياً من فواتير الدورة';
+    cTargetSub.textContent = data.flyNet ? 'من فواتير PharmaFly بعد المرتجعات' : data.info.invEndDate < '2026-12-17' ? 'دورة قديمة مقفولة' : data.effectiveTarget ? 'رقم قديم متسجل يدوي. الصح بيظهر على أجهزة الصيدلية' : 'الفواتير بتيجي من PharmaFly من شبكة الصيدلية';
   }
 
   const cPaid = document.getElementById('osCardPaid');
@@ -14101,13 +14117,13 @@ function renderOverseasPane(cycleKey) {
   const bPay = document.getElementById('osTabPaymentsBadge');
   if (bPay) bPay.textContent = data.payments.length;
   const bInv = document.getElementById('osTabInvoicesBadge');
-  if (bInv) bInv.textContent = data.invoices.length;
+  if (bInv) bInv.textContent = overseasFlyRows(data.info.cycleKey).length;
 
   // Render Table 1: Payments
   renderOverseasPaymentsTable(data.payments);
 
   // Render Table 2: Invoices
-  renderOverseasInvoicesTable(data.invoices);
+  renderOverseasInvoicesTable();
 
   // Render Table 3: Full History
   renderOverseasHistoryTable();
@@ -14151,16 +14167,21 @@ function renderOverseasPaymentsTable(payments) {
 
 
 
+// فواتير PharmaFly ومرتجعاتها مع السدادات المسجلة في النظام. الفواتير اللي اتسجلت يدوي زمان لسه محفوظة في «كل الحركات»
+function overseasStatementRows() {
+  const fly = overseasFlyRows().flatMap(r => [r[3] && { date: r[2], invoice: r[1], amount: r[3], notes: 'فاتورة من PharmaFly' }, r[4] && { date: r[2], invoice: r[1], amount: r[4], notes: 'مرتجع من PharmaFly' }].filter(Boolean));
+  return [...fly, ...entries.filter(e => !e.deleted && isOverseasPayment(e))];
+}
 function renderOverseasHistoryTable() {
   const tbody = document.getElementById('osHistoryTableBody');
   if (!tbody) return;
 
-  const allOverseas = entries.filter(e => !e.deleted && isOverseasCompany(e.company));
+  const allOverseas = overseasStatementRows();
   if (allOverseas.length === 0) {
     tbody.innerHTML = `
       <tr>
         <td colspan="6" style="text-align:center;padding:26px;color:var(--text3);font-size:0.85rem;">
-          لا توجد أي قيود مسجلة لشركة فارما أوفر سيز في النظام بعد.
+          مفيش فواتير أو سدادات لفارما أوفر سيز على الجهاز ده.
         </td>
       </tr>
     `;
@@ -14171,18 +14192,18 @@ function renderOverseasHistoryTable() {
 
   tbody.innerHTML = sorted.slice(0, 100).map(e => {
     const amt = parseFloat(e.amount) || 0;
-    const isPay = isOverseasPayment(e);
+    const isPay = !!e.id, isBack = amt < 0;
     return `
       <tr>
         <td style="padding:8px 10px;font-weight:700;color:var(--text1);">${esc(e.date || '—')}</td>
         <td style="padding:8px 10px;font-size:0.78rem;">
           <span class="badge" style="background:${isPay ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)'};color:${isPay ? '#10b981' : '#f59e0b'};">
-            ${isPay ? 'سداد مطالبة' : 'فاتورة مشتريات'}
+            ${isPay ? 'سداد مطالبة' : isBack ? 'مرتجع' : 'فاتورة'}
           </span>
         </td>
         <td style="padding:8px 10px;font-weight:700;color:var(--text2);">${esc(e.invoice || '—')}</td>
         <td style="padding:8px 10px;font-weight:900;color:${isPay ? '#10b981' : 'var(--text1)'};">
-          ${isPay ? '-' : '+'}${fmt(amt)} ج
+          ${isPay || isBack ? '-' : '+'}${fmt(Math.abs(amt))} ج
         </td>
         <td style="padding:8px 10px;color:var(--text2);font-size:0.8rem;">${esc(e.notes || '—')}</td>
         <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(entryWho(e) || '—')}</td>
@@ -14406,93 +14427,18 @@ async function submitOverseasPayment(e) {
   }
 }
 
-function renderOverseasInvoicesTable(invoices) {
-  const tbody = document.getElementById('osInvoicesTableBody');
-  const sumEl = document.getElementById('osInvoicesSumText');
-  const bInv = document.getElementById('osTabInvoicesBadge');
-  if (bInv) bInv.textContent = (invoices || []).length;
-
-  const totalSum = (invoices || []).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
-  if (sumEl) sumEl.textContent = `${fmt(totalSum)} ج`;
-
+function renderOverseasInvoicesTable() {
+  const tbody = document.getElementById('osInvoicesTableBody'), sumEl = document.getElementById('osInvoicesSumText'), when = document.getElementById('osFlyWhen');
   if (!tbody) return;
-
-  if (!invoices || invoices.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7" style="text-align:center;padding:26px;color:var(--text3);font-size:0.85rem;">
-          لا توجد فواتير بضاعة آجلة مسجلة ضمن فترة هذه الدورة (17 الشهر السابق إلى 16 الحالي).<br>
-          <span style="font-size:0.75rem;color:var(--text3);margin-top:4px;display:inline-block;">يمكنك تسجيل فواتير البضاعة من شاشة "تسجيل قيد جديد" باختيار فارما أوفر سيز.</span>
-        </td>
-      </tr>
-    `;
+  const k = getOverseasCycleInfo(curOverseasCycleKey).cycleKey, rows = overseasFlyRows(k), net = r => Math.round((r[3] + r[4]) * 100) / 100;
+  if (sumEl) sumEl.textContent = rows.length ? `${fmt(Math.round(rows.reduce((t, r) => t + net(r), 0) * 100) / 100)} ج` : '—';
+  if (when) when.textContent = !overseasBills.at ? '' : `آخر تحديث ${new Date(overseasBills.at).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}${overseasFlyOff ? '. برنامج PharmaFly مقفول دلوقتي، فدي آخر فواتير وصلت' : ''}`;
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:26px;color:var(--text3);font-size:0.85rem;">${overseasBills.at ? 'مفيش فواتير أوفر سيز في PharmaFly للدورة دي.' : 'الفواتير بتيجي من PharmaFly من شبكة الصيدلية. افتح «التحليل المالي» ← «PharmaFly لايف» مرة على الجهاز ده وارجع هنا.'}</td></tr>`;
     return;
   }
-
-  const sorted = [...invoices].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-  tbody.innerHTML = sorted.map(inv => {
-    const amt = parseFloat(inv.amount) || 0;
-    const canDelete = me && me.role === 'admin';
-    return `
-      <tr>
-        <td style="padding:8px 10px;font-weight:700;color:var(--text1);">${esc(inv.date || '—')}</td>
-        <td style="padding:8px 10px;font-weight:700;color:var(--text2);">${esc(inv.invoice || '—')}</td>
-        <td style="padding:8px 10px;font-weight:900;color:#6366f1;font-size:0.95rem;">${fmt(amt)} ج</td>
-        <td style="padding:8px 10px;color:var(--text2);font-size:0.82rem;">${esc(inv.notes || '—')}</td>
-        <td style="padding:8px 10px;font-size:0.8rem;color:var(--text3);">${esc(entryWho(inv) || '—')}</td>
-        <td style="padding:8px 10px;font-size:0.75rem;color:var(--text3);">${esc(inv.time || '—')}</td>
-        <td style="padding:8px 10px;text-align:center;">
-          ${canDelete ? `<button type="button" class="btn btn-ghost btn-sm" onclick="deleteOverseasInvoice('${inv.id}')" title="حذف هذه الفاتورة" style="color:#ef4444;padding:2px 6px;">🗑️</button>` : '—'}
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-async function deleteOverseasInvoice(id) {
-  if (!confirm('هل أنت متأكد من حذف هذه الفاتورة؟ (لن تؤثر على الخزينة لأنها بضاعة آجلة)')) return;
-  const entry = entries.find(e => e.id === id);
-  if (!entry) return;
-
-  try {
-    if (typeof sb !== 'undefined' && sb) {
-      await sb.from('entries').update({
-        deleted: true,
-        deleted_at: Date.now(),
-        deleted_by: (me && (me.name || me.uid)) || 'مدير'
-      }).eq('id', id);
-    }
-    entry.deleted = true;
-
-    try {
-      const cKey = (typeof getOverseasCycleKeyForDate === 'function' ? getOverseasCycleKeyForDate(entry.date) : '');
-      if (cKey && typeof saveOverseasClaimTarget === 'function' && (parseFloat(overseasClaims[cKey]) || 0) > 0) {
-        await saveOverseasClaimTarget(cKey, Math.max(0, (parseFloat(overseasClaims[cKey]) || 0) - (parseFloat(entry.amount) || 0)));
-      }
-    } catch(osErr) { console.warn('Del overseas invoice claim err:', osErr); }
-
-    if (typeof updToday === 'function') updToday();
-    if (typeof renderAll === 'function') renderAll();
-    renderOverseasPane();
-
-    toast('✅ تم حذف فاتورة البضاعة الآجلة بنجاح');
-  } catch(e) {
-    toast('❌ تعذر حذف الفاتورة: ' + arErr(e), false);
-  }
-}
-
-function selectOverseasInPaneAdd() {
-  setTimeout(() => {
-    pickType('طلبيات', document.querySelector('.type-btn.tb-o'));
-    const coInp = document.getElementById('eCo');
-    if (coInp) {
-      coInp.value = 'فارما اوفر سيز';
-      updateInvField('فارما اوفر سيز');
-    }
-    const invInp = document.getElementById('eInv');
-    if (invInp) invInp.focus();
-  }, 100);
+  const td = (v, c) => `<td style="padding:8px 10px;font-weight:700;color:${c || 'var(--text2)'};">${v}</td>`;
+  tbody.innerHTML = rows.map(r => `<tr>${td(esc(r[2]), 'var(--text1)')}${td(esc(r[1] || '—'))}${td(r[3] ? fmt(r[3]) + ' ج' : '—')}${td(r[4] ? fmt(r[4]) + ' ج' : '—', r[4] ? '#ef4444' : '')}${td(fmt(net(r)) + ' ج', '#6366f1')}${td(r[5] === null ? 'دورة مقفولة' : r[5] ? fmt(r[5]) + ' ج' : '✅ خالصة', r[5] ? '#f59e0b' : '#10b981')}</tr>`).join('');
 }
 
 async function deleteOverseasPayment(id) {
@@ -14612,16 +14558,17 @@ function exportOverseasExcel() {
     'الوقت': p.time || ''
   }));
 
-  const allOverseas = (typeof entries !== 'undefined' ? entries : [])
-    .filter(e => !e.deleted && isOverseasCompany(e.company))
+  const allOverseas = overseasStatementRows()
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
   const historyRows = allOverseas.map((p, i) => ({
     'م': i + 1,
     'التاريخ': p.date || '',
-    'المبلغ المسدد': parseFloat(p.amount) || 0,
+    'النوع': p.id ? 'سداد' : p.amount < 0 ? 'مرتجع' : 'فاتورة',
+    'رقم الفاتورة': p.invoice || '',
+    'المبلغ': parseFloat(p.amount) || 0,
     'البيان': p.notes || p.invoice || 'سداد أوفر سيز',
-    'الموظف': entryWho(p),
+    'الموظف': p.id ? entryWho(p) : '',
     'الوقت': p.time || ''
   }));
 
@@ -14633,7 +14580,7 @@ function exportOverseasExcel() {
   XLSX.utils.book_append_sheet(wb, wsPay, 'سدادات الدورة الحالية');
 
   const wsHist = XLSX.utils.json_to_sheet(historyRows);
-  XLSX.utils.book_append_sheet(wb, wsHist, 'سجل كل السدادات');
+  XLSX.utils.book_append_sheet(wb, wsHist, 'الفواتير والسدادات');
 
   XLSX.writeFile(wb, `مطالبة_اوفر_سيز_${data.info.cycleKey}.xlsx`);
   toast('✅ تم تصدير ملف إكسيل للمطالبة بنجاح');
@@ -18730,7 +18677,7 @@ function updateSalaryAdjFormState() {
   const saveBtn = document.getElementById('saveBtn');
   if (saveBtn) {
     if (isOverseas) {
-      saveBtn.textContent = '📦 حفظ فاتورة بضاعة آجلة (لا تمس الخزينة)';
+      saveBtn.textContent = '🚫 فواتير أوفر سيز من PharmaFly بس';
       saveBtn.style.background = 'linear-gradient(135deg, #6366f1, #4f46e5)';
       saveBtn.style.color = '#fff';
       return;
@@ -21233,7 +21180,7 @@ function generateProfReport() {
 //  • المشتريات = فواتير الموردين. سداد مطالبة أوفر سيز كاش خارج، مش شراء جديد.
 //  • المكافأة المؤجلة مع الراتب مش بتتحسب مصروف، لأنها بتظهر جوه قيد الراتب.
 // ═══════════════════════════════════════════════════════════════════
-let fcRows = null, fcCurBal = null, fcFirst = '', fcSel = null, fcLoadSeq = 0;
+let fcRaw = null, fcOsGap = false, fcRows = null, fcCurBal = null, fcFirst = '', fcSel = null, fcLoadSeq = 0;
 let fcTab = 'over', fcCharts = [], fcDrills = [], fcCtx = null, fcSameDays = false;
 const FC_TABS = [['over', '🧭 نظرة عامة'], ['fly', '🟢 PharmaFly لايف'], ['sales', '📈 المبيعات'], ['exp', '💸 المصاريف والرواتب'], ['sup', '📦 الموردين'],
   ['cash', '🏦 الكاش فلو'], ['months', '📅 الشهور جنب بعض'], ['report', '📑 التقرير المفصل']];
@@ -21248,7 +21195,14 @@ function initFinCmp() {
   fcLoad();
 }
 
+// بضاعة أوفر سيز من 17 ديسمبر 2026 بتتاخد من PharmaFly بعد المرتجعات، مش من المكتوب يدوي. مابتأثرش على الخزينة. اللي قبل كده زي ما هو
+const FC_OS = '2026-12-17';
+function fcOverseas(l) {
+  const typed = e => e.k === 'credit' && e.d >= FC_OS && isOverseasCompany(e.co), fly = overseasFlyRows().filter(r => r[2] >= FC_OS); fcOsGap = !fly.length;
+  return fcOsGap ? l : [...l.filter(e => !typed(e)), ...fly.map(r => ({ id: 'fly' + r[1] + r[2], d: r[2], t: 'طلبيات', k: 'credit', co: 'فارما اوفر سيز', inv: r[1], a: Math.round((r[3] + r[4]) * 100) / 100, notes: '[فاتورة بضاعة آجلة] من PharmaFly' + (r[4] ? ' بعد المرتجع' : ''), u: 'PharmaFly', x: 0 })).filter(e => e.a)];
+}
 async function fcLoad() {
+  overseasFlyPull();
   const seq = ++fcLoadSeq;
   const body = document.getElementById('fcBody'), btn = document.getElementById('fcReloadBtn');
   if (!fcRows && body) body.innerHTML = '<p style="color:var(--text3);padding:16px;text-align:center;">⏳ جاري تحميل وتحليل كل الحركات...</p>';
@@ -21270,7 +21224,7 @@ async function fcLoad() {
     if (seq !== fcLoadSeq) return;
     const amt = bal && bal.value ? bal.value.amount : null;
     fcCurBal = (amt === null || amt === undefined || isNaN(amt)) ? null : Number(amt);
-    fcRows = all.filter(e => /^\d{4}-\d{2}-\d{2}/.test(e.date || '')).map(fcNorm);
+    fcRaw = all.filter(e => /^\d{4}-\d{2}-\d{2}/.test(e.date || '')).map(fcNorm); fcRows = fcOverseas(fcRaw);
     fcFirst = fcRows.reduce((m, e) => !m || e.d < m ? e.d : m, '');
     fcRender();
   } catch (e) {
@@ -21712,10 +21666,10 @@ async function fcFlyShow() {
   el.replaceChildren(f);
 }
 window.addEventListener('message', e => {
-  const f = e.origin === FC_FLY && document.querySelector('#fcFly iframe');
+  const f = e.origin === FC_FLY && [...document.querySelectorAll('#fcFly iframe, #osFlyFrame')].find(x => x.contentWindow === e.source);
   if (f && e.source === f.contentWindow && e.data && e.data.fly === 'height') f.style.height = Math.min(20000, Math.max(300, +e.data.h || 0)) + 'px';
   if (f && e.source === f.contentWindow && e.data && e.data.fly === 'overpay') fcFlyPay(e.data);
-  if (f && e.source === f.contentWindow && e.data && e.data.fly === 'claims') overseasFlyTake(e.data.list);
+  if (f && e.source === f.contentWindow && e.data && e.data.fly === 'claims') overseasFlyTake(e.data.list, e.data.rows);
   if (f && e.source === f.contentWindow && e.data && e.data.fly === 'who') fcFlyWho(f.contentWindow);
 });
 // دخول المدير من غير كلمة سر: البرنامج اللي على جهازه بيتأكد بنفسه من جوجل ومن جدول المستخدمين إن ده حساب المدير
@@ -21756,7 +21710,8 @@ function fcRender() {
   if (!from || !to || from > to) { body.innerHTML = '<p class="fc-note">⚠️ اختار فترة صحيحة: تاريخ البداية قبل النهاية.</p>'; return; }
   const X = fcCtx = fcBuild(from, to);
   document.getElementById('fcRangeLbl').innerHTML = `📅 ${fd(from)} ← ${fd(to)} (${fmt(X.A.days)} يوم) مقابل ${fd(X.B.from)} ← ${fd(X.B.to)} (${fmt(X.B.days)} يوم)`
-    + (X.hasB ? '' : ` — <b>${X.partB ? 'فترة المقارنة تسجيلها ناقص، أول قيد عندك ' + fd(fcFirst) : 'مفيش بيانات في فترة المقارنة'}، فالنسب مش معروضة</b>`);
+    + (X.hasB ? '' : ` — <b>${X.partB ? 'فترة المقارنة تسجيلها ناقص، أول قيد عندك ' + fd(fcFirst) : 'مفيش بيانات في فترة المقارنة'}، فالنسب مش معروضة</b>`)
+    + (fcOsGap && to >= FC_OS ? '<br>⚠️ <b>المشتريات هنا ناقصها فواتير أوفر سيز الجديدة.</b> افتح التحليل من جهاز متوصل بـPharmaFly في الصيدلية، وادخل «PharmaFly لايف» مرة.' : '');
   ({ over: fcViewOver, sales: fcViewSales, exp: fcViewExp, sup: fcViewSup, cash: fcViewCash, months: fcViewMonths, report: fcViewReport })[fcTab](X, body);
 }
 const fcDl = (X, a, b, good) => X.hasB ? fcDelta(a, b, good) : '';
@@ -26387,6 +26342,36 @@ function escapeHtml(str) {
 var deferredInstallPrompt = null;
 
 // Register Service Worker
+// ── أي تحديث ينزل يوصل للأجهزة المفتوحة لوحده: بنسأل كل 5 دقايق، والصفحة بتتجدد لما محدش يكون شغال عليها ومفيش حاجة مكتوبة لسه ماتحفظتش ──
+(function autoUpdate() {
+  var mine = null, fresh = false, last = Date.now(), typed = new Set(), asking = false;
+  var ask = async function () {
+    if (asking || fresh || !navigator.onLine) return; asking = true;
+    try {
+      var r = await fetch('/', { method: 'HEAD', cache: 'no-store' }), tag = r.ok && r.headers.get('etag');
+      if (tag) { tag = tag.replace(/^W\//, ''); if (!mine) mine = tag; else if (tag !== mine) { fresh = true; bar(); } }
+    } catch (e) {} asking = false;
+  };
+  var bar = function () {
+    if (document.getElementById('updBar')) return;
+    var d = document.createElement('div'), b = document.createElement('button'); d.id = 'updBar'; d.setAttribute('role', 'status'); d.append('نزل تحديث جديد للنظام. ', b);
+    d.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#1e3a8a;color:#fff;padding:9px 16px;border-radius:12px;font-weight:700;font-size:0.9rem;box-shadow:0 4px 18px rgba(0,0,0,.35);max-width:92vw;';
+    b.type = 'button'; b.textContent = 'حدّث دلوقتي'; b.style.cssText = 'margin-right:8px;background:#fff;color:#1e3a8a;border:0;border-radius:8px;padding:5px 12px;font:inherit;cursor:pointer;';
+    b.addEventListener('click', function () { location.reload(); }); document.body.append(d);
+  };
+  var seen = function (x) { return x.isConnected && x.getClientRects().length > 0; };
+  var free = function () {
+    if (Date.now() - last < 180000) return false;
+    if ([...document.querySelectorAll('#fcFly iframe')].some(seen)) return false; // شاشة السداد مفتوحة
+    return ![...typed].some(function (x) { return seen(x) && x.value; });
+  };
+  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (k) { addEventListener(k, function () { last = Date.now(); }, { passive: true, capture: true }); });
+  addEventListener('input', function (e) { if (e.isTrusted && e.target && 'value' in e.target) typed.add(e.target); last = Date.now(); }, true);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ask(); });
+  setTimeout(ask, 4000); setInterval(ask, 300000);
+  setInterval(function () { if (fresh && navigator.onLine && free()) location.reload(); }, 15000);
+})();
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('/sw.js')
